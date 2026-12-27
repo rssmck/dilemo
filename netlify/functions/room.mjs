@@ -7,7 +7,7 @@
 //   r/<i>             { answers, scores }     the result, written once everyone has voted
 import { getStore } from '@netlify/blobs'
 
-const MAX = { couples: 2, duel: 2, party: 10, 'after dark': 10, 'with someone': 2 }
+const MAX = { couples: 2, duel: 2, party: 10, 'after dark': 10, 'with someone': 2, wild: 10 }
 const DUO = ['couples', 'duel', 'after dark', 'with someone']
 const ok = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 const token = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('')
@@ -79,7 +79,7 @@ export default async req => {
   if (b.op === 'next' && isHost && !meta.ended) {
     const list = await players(store, b.id)
     const res = meta.i >= 0 ? await result(store, b.id, meta, list) : null
-    if ((meta.i === -1 && list.length > (meta.max === 2 ? 1 : 2)) || res?.answers) {
+    if ((meta.i === -1 && list.length > (meta.max === 2 || meta.mode === 'wild' ? 1 : 2)) || res?.answers) {
       if (meta.i + 1 < meta.deck.length) { meta.i++; await store.setJSON(`${b.id}/meta`, meta) }
     }
   }
