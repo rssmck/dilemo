@@ -17,6 +17,9 @@ const qid = s => { let h = 5381; for (const ch of s) h = (Math.imul(h, 33) ^ ch.
 const seenList = x => Array.isArray(x) ? x.slice(-3000).filter(k => typeof k === 'string' && /^[a-z0-9]{1,10}$/.test(k)) : []
 const okId = x => typeof x === 'string' && /^[a-z0-9]{8,24}$/.test(x)
 
+// with someone: a new pick once about five questions have gone, at the end of a chain
+const pickDue = m => m.deck[m.i + 1] && m.deck[m.i][2] !== m.deck[m.i + 1][2] && (m.since || 0) >= 5
+
 async function players(store, id) {
   const { blobs } = await store.list({ prefix: id + '/p/' })
   const list = await Promise.all(blobs.map(async b => ({ pid: b.key.split('/').pop(), ...(await store.get(b.key, { type: 'json' }) || {}) })))
@@ -81,12 +84,23 @@ export default async req => {
   if (!me) return ok({ closed: true })
   const isHost = b.pid === meta.host
 
-  if (b.op === 'next' && isHost && !meta.ended) {
+  if (b.op === 'say' && meta.mode === 'with someone') {
+    const t = String(b.t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200)
+    if (t) {
+      const list = await players(store, b.id), n = list.findIndex(p => p.pid === b.pid) + 1
+      const chat = await store.get(`${b.id}/chat`, { type: 'json' }) || []
+      chat.push([n, t, (chat[chat.length - 1]?.[2] || 0) + 1])
+      await store.setJSON(`${b.id}/chat`, chat.slice(-40))
+    }
+  }
+  // with someone: either player can move things on; everywhere else it's the host
+  if (b.op === 'next' && (isHost || meta.mode === 'with someone') && !meta.ended) {
     const list = await players(store, b.id)
     const res = meta.i >= 0 ? await result(store, b.id, meta, list) : null
     const ready = meta.i === -1 && list.length > (meta.max === 2 || ['wild', 'unhinged', 'ridiculous'].includes(meta.mode) ? 1 : 2)
     // with someone starts with a pick, not a question
     if (ready && meta.mode === 'with someone') { meta.started = true; await store.setJSON(`${b.id}/meta`, meta) }
+    else if (meta.mode === 'with someone' && res?.answers && pickDue(meta)) {}
     else if (ready || res?.answers) {
       // at the start, chains nobody in the room has seen go first; chains stay whole
       if (meta.i === -1) {
@@ -99,7 +113,7 @@ export default async req => {
           meta.deck = fresh.concat(groups.filter(g => !fresh.includes(g))).flatMap(g => g.qs)
         }
       }
-      if (meta.i + 1 < meta.deck.length) { meta.i++; await store.setJSON(`${b.id}/meta`, meta) }
+      if (meta.i + 1 < meta.deck.length) { meta.i++; meta.since = (meta.since || 0) + 1; await store.setJSON(`${b.id}/meta`, meta) }
     }
   }
   // after dark and unhinged: anyone can shuffle the question everyone's looking at, until it's been answered
@@ -134,17 +148,20 @@ export default async req => {
       await store.setJSON(`${b.id}/meta`, meta)
     }
   }
-  if (b.op === 'pick' && meta.mode === 'with someone' && !meta.preview && typeof b.cat === 'string') {
+  // the pick deals straight away, to both phones at once: one chain from that category, then whatever the shuffled deck throws up
+  if (b.op === 'pick' && meta.mode === 'with someone' && typeof b.cat === 'string') {
     const list = await players(store, b.id), res = meta.i >= 0 ? await result(store, b.id, meta, list) : null, d = meta.deck, i = meta.i
     const me = list.findIndex(p => p.pid === b.pid)
-    if ((i === -1 ? meta.started : res?.answers && d[i + 1] && d[i][2] !== d[i + 1][2]) && d[i + 1] && me === (meta.turn || 0) % list.length) {
-      let j = i + 1
-      while (j < d.length && !(d[j][0] === b.cat && (j === i + 1 || d[j][2] !== d[j - 1][2]))) j++
-      if (j < d.length) {
+    if ((i === -1 ? meta.started : res?.answers && pickDue(meta)) && d[i + 1] && me === (meta.turn || 0) % list.length) {
+      let at = i + 1
+      for (let n = 0; n < 1; n++) {
+        let j = at
+        while (j < d.length && !(d[j][0] === b.cat && (j === at || d[j][2] !== d[j - 1][2]))) j++
+        if (j >= d.length) break
         let e = j + 1; while (e < d.length && d[e][2] === d[j][2]) e++
-        const group = d.splice(j, e - j); d.splice(i + 1, 0, ...group)
+        const group = d.splice(j, e - j); d.splice(at, 0, ...group); at += group.length
       }
-      meta.preview = true
+      meta.preview = false; meta.turn = (meta.turn || 0) + 1; meta.i++; meta.since = 1
       await store.setJSON(`${b.id}/meta`, meta)
     }
   }
@@ -170,8 +187,9 @@ export default async req => {
   }
   // whose turn it is to pick, and what's left to pick from
   const d = meta.deck, i = meta.i
-  if (meta.mode === 'with someone' && !meta.ended && d[i + 1] && (i === -1 ? meta.started : out.result?.answers && d[i][2] !== d[i + 1][2]))
-    out.pick = { who: (meta.turn || 0) % list.length + 1, cats: [...new Set(d.slice(i + 1).map(q => q[0]))].slice(0, 30), preview: meta.preview ? (number === (meta.turn || 0) % list.length + 1 ? [d[i + 1][0], d[i + 1][1]] : true) : null }
+  if (meta.mode === 'with someone' && !meta.ended && d[i + 1] && (i === -1 ? meta.started : out.result?.answers && pickDue(meta)))
+    out.pick = { who: (meta.turn || 0) % list.length + 1, cats: [...new Set(d.slice(i + 1).map(q => q[0]))].slice(0, 30) }
+  if (meta.mode === 'with someone') out.chat = (await store.get(`${b.id}/chat`, { type: 'json' }) || []).slice(-20)
   return ok(out)
 }
 
