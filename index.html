@@ -214,13 +214,17 @@ async function share(b){
   await navigator.clipboard.writeText(text);b.textContent='copied'
  }catch(e){if(e.name!=='AbortError')prompt('copy this',text)}
 }
-</script><script src="peerjs.min.js"></script><script>
+</script><script>
 let room=null
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room?.retry)room.retry()})
+// rooms run through dilemo's own server, so they work on any network and survive a phone locking
+async function api(body){
+ let r=await fetch('/api/room',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),cache:'no-store',keepalive:body.op==='leave'})
+ if(!r.ok)throw new Error('room '+r.status);return r.json()
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)room?.poll?.()})
 function leaveRoom(){
  let r=room;room=null
- if(r){clearTimeout(r.timer);r.votes.clear()
- if(r.host&&r.links.size){for(let link of r.links)try{link.send({type:'end'})}catch{}setTimeout(()=>r.peer.destroy(),400)}else r.peer.destroy()}
+ if(r){clearTimeout(r.timer);if(r.pid&&!r.gone)api({op:'leave',id:r.id,pid:r.pid}).catch(()=>{})}
  if(location.hash.startsWith('#room='))history.replaceState(null,'',location.pathname+location.search)
 }
 const modes={
@@ -255,64 +259,43 @@ function buildDeck(m){
  if(m==='couples')return shuffled(couplePlus,seed).map(q=>['couples',q])
  return shuffled(dailyBank.flatMap(([cat,list])=>list.map(q=>[cat,q])).concat(roomExtra.map(q=>['between us',q])),seed).slice(0,100)
 }
-function connectRoom(id,name='',m){
- if(!window.Peer)return failRoom('the connection library didn’t load. refresh and try again.')
- let host=!id
- let peer=new Peer({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
- let r=room={host,peer,myName:name,mode:host?m:'',deck:host?buildDeck(m):null,links:new Set(),votes:new Map(),scores:[],i:-1,state:'connecting',matches:0,count:1}
+async function connectRoom(id,name='',m){
+ let host=!id,r=room={host,id,pid:null,myName:name,mode:host?m:'',i:-1,state:'connecting',matches:0,count:1,names:[],lobbyKey:'',fails:0}
  const valid=()=>room===r
- const end=()=>{if(valid())failRoom('couldn’t reach the room. check your connection and ask the host for a fresh link.')}
  view('dilemo.','room','<h2>connecting…</h2>',[['cancel',home]])
- r.timer=setTimeout(end,host?20000:180000)
- // phones drop the matchmaking connection when you switch apps to send the link: reconnect rather than close
- let knocks=0
- function knock(){
-  if(!valid()||host)return
-  if(knocks++)view('dilemo.','room','<h2>waiting for the host</h2><p>they need dilemo open on their phone.</p>',[['cancel',home]])
-  try{r.up?.close()}catch{}
-  setTimeout(()=>{if(!valid()||r.state!=='connecting')return;if(peer.disconnected){retry();return setTimeout(knock,2500)}
-   let link=r.up=peer.connect(id,{reliable:true,serialization:'json'}),opened=false
-   link.on('open',()=>{opened=true;link.send({type:'hello',name:r.myName})})
-   link.on('data',d=>{if(valid()){clearTimeout(r.timer);receive(d)}})
-   link.on('close',()=>{if(valid()&&r.state!=='done')opened&&r.state!=='connecting'?end():knock()})
-   link.on('error',()=>{if(valid()&&!opened)knock()})
-   // a link that never opens (host asleep) gets another knock
-   setTimeout(()=>{if(valid()&&!opened&&r.up===link)knock()},6000)
-  },knocks>1?2500:0)
+ async function poll(){
+  if(!valid())return
+  try{let st=await api({op:'state',id:r.id,pid:r.pid});if(!valid())return;r.fails=0;apply(st)}
+  catch{if(valid()&&++r.fails>25){r.gone=true;return failRoom('lost the room. check your connection and try again.')}}
+  if(valid()){clearTimeout(r.timer);r.timer=setTimeout(poll,document.hidden?4000:1100)}
  }
- const retry=()=>{if(valid()&&!peer.destroyed&&peer.disconnected)setTimeout(()=>{if(valid()&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch{}},700)}
- r.retry=retry
- peer.on('disconnected',retry)
- peer.on('error',e=>{if(!valid())return
-  // the host's phone may be in another app sending the link: keep knocking until they're back
-  if(e.type==='peer-unavailable'&&!host&&r.state==='connecting')return knock()
-  if(['network','socket-error','socket-closed','server-error','disconnected'].includes(e.type)&&(host||r.state!=='connecting'))return retry();end()})
- peer.on('open',myID=>{
- if(!valid())return
- if(host){clearTimeout(r.timer);r.url=location.href.split('#')[0]+'#room='+myID;lobby()}
- else knock()
- })
- peer.on('connection',link=>{
- if(!valid()||!host){link.close();return}
- link.on('open',()=>{
- if(!valid()||r.i!==-1||r.count>=modes[r.mode].max){link.send({type:'closed'});setTimeout(()=>link.close(),400);return}
- r.links.add(link);r.count++;lobby()
- })
- link.on('data',d=>{if(!valid()||!r.links.has(link))return
-  if(d?.type==='hello'&&r.i===-1){link.name=clean(d.name);lobby()}
-  else if(d?.type==='vote'&&d.i===r.i)vote(link,d.v,d.guess)})
- const dropped=()=>{if(!valid()||!r.links.delete(link))return;r.count--;if(r.i===-1)lobby();else if(r.state!=='done')failRoom('someone left. start a new room to carry on.')}
- link.on('close',dropped);link.on('error',dropped)
- })
+ r.poll=()=>{clearTimeout(r.timer);poll()}
+ try{
+  let j=await api(host?{op:'create',mode:m,name,deck:buildDeck(m)}:{op:'join',id,name})
+  if(!valid())return
+  if(j.closed){r.gone=true;return failRoom('that room is full or has already started.')}
+  if(!j.pid)throw 0
+  r.id=j.id;r.pid=j.pid;r.url=location.href.split('#')[0]+'#room='+j.id
+  poll()
+ }catch{if(valid()){r.gone=true;failRoom('couldn’t reach the room. check your connection and try again.')}}
 }
-function sendAll(d){for(let link of room.links)link.send(d);receive(d)}
+// turn the room's state into the same steps every phone walks through
+function apply(st){
+ let r=room;if(!r||!st)return
+ if(st.closed){r.gone=true;return failRoom('that room has closed.')}
+ if(st.ended&&!r.host){r.gone=true;return receive({type:'end'})}
+ if(st.broken){r.gone=true;return failRoom('someone left. start a new room to carry on.')}
+ if(!Array.isArray(st.names))return
+ r.names=st.names.slice(0,10).map(clean);r.count=r.names.length;r.number=st.number
+ if(st.i===-1){let key=r.names.join('|')+'#'+st.number;if(key!==r.lobbyKey){r.lobbyKey=key;receive({type:'lobby',count:r.count,number:st.number,names:r.names,mode:st.mode})}return}
+ if(st.i>r.i&&st.q)receive({type:'q',i:st.i,label:st.q.label,text:st.q.text,total:st.total})
+ if(st.result?.answers&&r.i===st.i&&r.state==='q')receive({type:'result',i:st.i,answers:st.result.answers,scores:st.result.scores})
+}
 async function invite(b){
  let url=room.url,label=room.mode==='after dark'?'after dark':room.mode
  try{if(navigator.share)await navigator.share({title:'dilemo. '+label,text:'join my dilemo room ('+label+'). the game of human instinct.',url});else{await navigator.clipboard.writeText(url);b.textContent='link copied'}}catch(e){if(e.name!=='AbortError')prompt('copy this link',url)}
 }
-function lobby(){let i=1,names=[room.myName];room.number=1;for(let link of room.links){link.number=++i;names.push(link.name||'')}
- i=1;for(let link of room.links)link.send({type:'lobby',count:room.count,number:++i,names,mode:room.mode});receive({type:'lobby',count:room.count,number:1,names,mode:room.mode})}
-function askGroup(){let r=room,i=r.i+1,[label,text]=r.deck[i];sendAll({type:'q',i,label,text,total:r.deck.length})}
+function askGroup(){let r=room;if(!r)return;api({op:'next',id:r.id,pid:r.pid}).then(st=>room===r&&apply(st)).catch(()=>{})}
 const duo=()=>room.count===2&&['couples','duel','after dark'].includes(room.mode)
 function submitVote(v){
  let r=room;if(!r||r.state!=='q'||r.voted)return
@@ -324,17 +307,8 @@ function castVote(v,guess){
  let r=room;if(!r||r.state!=='q'||r.voted)return
  r.voted=true
  view('dilemo.',r.label,'<h2>waiting for '+(r.count===2?'them':'everyone')+'…</h2>',[])
- if(r.host)vote('me',v,guess);else r.up.send({type:'vote',v,i:r.i,guess})
-}
-function vote(key,v,guess){
- let r=room
- if(r.state!=='q'||r.votes.has(key)||![0,1,2].includes(v))return
- r.votes.set(key,{v,g:[0,1].includes(guess)?guess:null})
- if(r.votes.size<r.count)return
- let rows=[...r.votes].map(([k,x])=>[k==='me'?1:k.number,x.v,x.g]).sort((a,b)=>a[0]-b[0])
- // with two players, each guess is checked against the other person's answer
- let answers=rows.map(([n,v2,g])=>{let o=rows.find(x=>x[0]!==n),right=duo()&&o&&o[1]!==2&&g!==null?g===o[1]:null;if(right)r.scores[n-1]=(r.scores[n-1]||0)+1;return [n,v2,right]})
- r.votes.clear();sendAll({type:'result',i:r.i,answers,scores:Array.from({length:r.count},(_,k)=>r.scores[k]||0)})
+ let tries=0,send=()=>api({op:'vote',id:r.id,pid:r.pid,i:r.i,v,g:guess}).then(st=>room===r&&apply(st)).catch(()=>{if(room===r&&++tries<6)setTimeout(send,1500)})
+ send()
 }
 function receive(d){
  let r=room;if(!r||!d)return
@@ -344,8 +318,8 @@ function receive(d){
  r.count=d.count;r.number=Number.isInteger(d.number)?d.number:0;r.state='lobby';r.names=Array.isArray(d.names)?d.names.slice(0,10).map(clean):[]
  if(modes[d.mode])r.mode=d.mode
  let pair=modes[r.mode]?.max===2,ready=pair?r.count===2:r.count>1
- view('dilemo.',r.mode||'room','<h2>'+(pair?(ready?'you’re both here':'waiting for them'):d.count+' in the room')+'</h2><p>'+Array.from({length:d.count},(_,k)=>esc(who(k+1))+(k+1===r.number?' (you)':'')).join(' · ')+'</p><p>'+(r.host?(pair?'send them the link.':'send the link. start when everyone’s in.')+' don’t close this tab.':'waiting for the host. don’t close this tab.')+'</p>',r.host?[['invite',invite],...(ready?[['start',askGroup]]:[]),['close room',home,1]]:[['leave',home,1]])
- }else if(d.type==='q'&&d.i===r.i+1&&typeof d.text==='string'&&d.text.length<400&&Number.isInteger(d.total)){
+ view('dilemo.',r.mode||'room','<h2>'+(pair?(ready?'you’re both here':'waiting for them'):d.count+' in the room')+'</h2><p>'+Array.from({length:d.count},(_,k)=>esc(who(k+1))+(k+1===r.number?' (you)':'')).join(' · ')+'</p><p>'+(r.host?(pair?'send them the link.':'send the link. start when everyone’s in.'):'waiting for the host to start.')+'</p>',r.host?[['invite',invite],...(ready?[['start',askGroup]]:[]),['close room',home,1]]:[['leave',home,1]])
+ }else if(d.type==='q'&&d.i>r.i&&typeof d.text==='string'&&d.text.length<400&&Number.isInteger(d.total)){
  r.state='q';r.i=d.i;r.voted=false;r.total=Math.min(d.total,200);r.text=d.text;r.label=clean(d.label)+' · '+(r.i%10+1)+'/10';goal=N;phase++
  view('dilemo.',r.label,'<h2>'+esc(d.text)+'</h2>',[['yes',()=>submitVote(1)],['no',()=>submitVote(0)]])
  }else if(d.type==='result'&&r.state==='q'&&d.i===r.i&&Array.isArray(d.answers)){

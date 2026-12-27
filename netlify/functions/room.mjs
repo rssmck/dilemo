@@ -1,0 +1,108 @@
+// Rooms. Every phone talks to this function instead of to each other, so rooms work on any network
+// and survive a phone locking or switching apps. Nothing personal is kept: a typed first name at most.
+// Keys, all under the room id:
+//   meta              { mode, max, deck, host, i, ended, broken, at }
+//   p/<pid>           { name, at }            one per player
+//   v/<i>/<pid>       { v, g }                one per vote
+//   r/<i>             { answers, scores }     the result, written once everyone has voted
+import { getStore } from '@netlify/blobs'
+
+const MAX = { couples: 2, duel: 2, party: 10, 'after dark': 10 }
+const DUO = ['couples', 'duel', 'after dark']
+const ok = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
+const token = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('')
+const clean = n => String(n || '').replace(/[^\p{L}\p{N} ._'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16)
+const okId = x => typeof x === 'string' && /^[a-z0-9]{8,24}$/.test(x)
+
+async function players(store, id) {
+  const { blobs } = await store.list({ prefix: id + '/p/' })
+  const list = await Promise.all(blobs.map(async b => ({ pid: b.key.split('/').pop(), ...(await store.get(b.key, { type: 'json' }) || {}) })))
+  return list.sort((a, b) => (a.at || 0) - (b.at || 0) || (a.pid < b.pid ? -1 : 1))
+}
+
+async function result(store, id, meta, list) {
+  const i = meta.i
+  if (i < 0) return null
+  const done = await store.get(`${id}/r/${i}`, { type: 'json' })
+  if (done) return done
+  const { blobs } = await store.list({ prefix: `${id}/v/${i}/` })
+  if (blobs.length < list.length) return { waiting: blobs.length }
+  const votes = new Map(await Promise.all(blobs.map(async b => [b.key.split('/').pop(), await store.get(b.key, { type: 'json' })])))
+  const rows = list.map((p, k) => [k + 1, votes.get(p.pid)]).filter(r => r[1])
+  const duo = list.length === 2 && DUO.includes(meta.mode)
+  const prev = i > 0 ? await store.get(`${id}/r/${i - 1}`, { type: 'json' }) : null
+  const scores = Array.from({ length: list.length }, (_, k) => prev?.scores?.[k] || 0)
+  const answers = rows.map(([n, x]) => {
+    const other = rows.find(r => r[0] !== n)
+    const right = duo && other && x.g !== null ? x.g === other[1].v : null
+    if (right) scores[n - 1]++
+    return [n, x.v, right]
+  })
+  const res = { answers, scores }
+  await store.setJSON(`${id}/r/${i}`, res)
+  return res
+}
+
+export default async req => {
+  if (req.method !== 'POST') return ok({ error: 'post only' }, 405)
+  let b = {}
+  try { b = await req.json() } catch {}
+  const store = getStore({ name: 'rooms', consistency: 'strong' })
+
+  if (b.op === 'create') {
+    const mode = MAX[b.mode] ? b.mode : 'party'
+    const deck = Array.isArray(b.deck) ? b.deck.slice(0, 200).filter(q => Array.isArray(q) && typeof q[0] === 'string' && typeof q[1] === 'string').map(q => [q[0].slice(0, 40), q[1].slice(0, 400)]) : []
+    if (!deck.length) return ok({ error: 'no questions' }, 400)
+    const id = token(12), pid = token(16), at = Date.now()
+    await store.setJSON(`${id}/meta`, { mode, max: MAX[mode], deck, host: pid, i: -1, ended: false, broken: false, at })
+    await store.setJSON(`${id}/p/${pid}`, { name: clean(b.name), at })
+    return ok({ id, pid })
+  }
+
+  if (!okId(b.id)) return ok({ error: 'bad room' }, 400)
+  const meta = await store.get(`${b.id}/meta`, { type: 'json' })
+  if (!meta) return ok({ closed: true })
+
+  if (b.op === 'join') {
+    const list = await players(store, b.id)
+    if (meta.ended || meta.i !== -1 || list.length >= meta.max) return ok({ closed: true })
+    const pid = token(16)
+    await store.setJSON(`${b.id}/p/${pid}`, { name: clean(b.name), at: Date.now() })
+    return ok({ id: b.id, pid })
+  }
+
+  if (!okId(b.pid)) return ok({ error: 'bad player' }, 400)
+  const me = await store.get(`${b.id}/p/${b.pid}`, { type: 'json' })
+  if (!me) return ok({ closed: true })
+  const isHost = b.pid === meta.host
+
+  if (b.op === 'next' && isHost && !meta.ended) {
+    const list = await players(store, b.id)
+    const res = meta.i >= 0 ? await result(store, b.id, meta, list) : null
+    if ((meta.i === -1 && list.length > 1) || res?.answers) {
+      if (meta.i + 1 < meta.deck.length) { meta.i++; await store.setJSON(`${b.id}/meta`, meta) }
+    }
+  }
+  if (b.op === 'vote' && meta.i === b.i && [0, 1].includes(b.v)) {
+    await store.setJSON(`${b.id}/v/${meta.i}/${b.pid}`, { v: b.v, g: [0, 1].includes(b.g) ? b.g : null })
+  }
+  if (b.op === 'leave') {
+    if (isHost) { meta.ended = true; await store.setJSON(`${b.id}/meta`, meta) }
+    else if (meta.i === -1) await store.delete(`${b.id}/p/${b.pid}`)
+    else { meta.broken = true; await store.setJSON(`${b.id}/meta`, meta) }
+    return ok({ left: true })
+  }
+
+  // every op answers with the room as it now stands
+  const list = await players(store, b.id)
+  const number = list.findIndex(p => p.pid === b.pid) + 1
+  const out = { mode: meta.mode, ended: meta.ended, broken: meta.broken, host: isHost, number, names: list.map(p => p.name || ''), i: meta.i, total: meta.deck.length }
+  if (meta.i >= 0) {
+    const [label, text] = meta.deck[meta.i]
+    out.q = { label, text }
+    out.result = await result(store, b.id, meta, list)
+  }
+  return ok(out)
+}
+
+export const config = { path: '/api/room' }
