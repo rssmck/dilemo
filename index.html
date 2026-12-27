@@ -205,7 +205,7 @@ function home(){clearTimeout(moveTimer);leaveRoom();
  view('how to play',date,'<h1>dilemo.</h1>'+(get(stamp)===null?'':'<p id=tomorrow>'+tomorrow()+'</p>'),[[get(stamp)===null?'play daily':progress()<10?'keep playing · '+progress()*10+'/100':'today’s results',daily],['play together',menu],['after dark · 18+',dark,1]])
  $('header button').onclick=rules
 }
-function rules(){view('dilemo.',date,'<h2>what connects today’s questions?</h2><p>answer privately or pass. your choices shape the network. after the daily ten, keep playing up to 100 questions.</p><p>after each pair, try to unscramble the hidden theme. solve it early for more points. your answers never affect your score.</p><p>your daily score and completed round count stay on this device. your answers disappear when you leave the round.</p>',[[get(stamp)===null?'play daily':progress()<10?'keep playing · '+progress()*10+'/100':'today’s results',daily],['back',home,1]])}
+function rules(){view('dilemo.',date,'<h2>what connects today’s questions?</h2><p>choose yes or no. your answers stay private. after the daily ten, keep playing up to 100 questions.</p><p>after each pair, try to unscramble the hidden theme. solve it early for more points. your answers never affect your score.</p><p>your daily score and completed round count stay on this device. your answers disappear when you leave the round.</p>',[[get(stamp)===null?'play daily':progress()<10?'keep playing · '+progress()*10+'/100':'today’s results',daily],['back',home,1]])}
 function menu(){round=0;view('dilemo.','one phone','<h2>play together</h2><p>pass the phone between turns. play somewhere you’re comfortable sharing the result.</p>',[['duel',()=>setup('duel')],['couples',()=>setup('couples')],['party',()=>setup('party')],['back',home,1]])}
 function setup(m){
  let party=m==='party'
@@ -246,7 +246,7 @@ function extraDeck(d){
 }
 function daily(){
  if(Date.now()>=(day+1)*86400000)return location.reload()
- if(get(stamp)===null)begin('daily')
+ if(get(stamp)===null)view('dilemo.',date,'<h2>what do today’s ten questions have in common?</h2><p>answer yes or no. after every two questions, you’ll get a chance to unscramble the word that links them.</p><p>solve it on your first try for 100 points. each later round is worth 20 fewer. your answers stay private.</p>',[['start',()=>begin('daily')],['back',home,1]])
  else{first=Number(get(stamp));mode='daily';historyRows=[];recap()}
 }
 function recap(){
@@ -265,7 +265,7 @@ function choices(q){return Array.isArray(q)?q:[q,'yes','no']}
 function ask(){
  let [text,a,b]=choices(qs[index])
  let label=group?'player '+(player+1):mode==='extra'?'question '+(round*10+index+1)+' of 100':mode==='daily'&&!solved?'find the link':mode==='daily'?points+' points':'private round'
- view('dilemo.',mode==='after dark'?adult[pack][0]+' · '+(index+1)+'/10':(mode==='extra'?'round '+(round+1):mode)+' · '+(index+1)+'/10','<div class=row><span>'+label+'</span></div><h2>'+text+'</h2>',[[a,()=>pick(1)],[b,()=>pick(0)],['pass',()=>pick(null),1]])
+ view('dilemo.',mode==='after dark'?adult[pack][0]+' · '+(index+1)+'/10':(mode==='extra'?'round '+(round+1):mode)+' · '+(index+1)+'/10','<div class=row><span>'+label+'</span></div><h2>'+text+'</h2>',[[a,()=>pick(1)],[b,()=>pick(0)],...(group||mode==='after dark'?[['pass',()=>pick(null),1]]:[])])
  startedAt=performance.now()
 }
 function pick(v){
