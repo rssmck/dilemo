@@ -7,7 +7,7 @@ const blocked = /(https?:|www\.|\.com\b|\.co\.uk|@\w|(\d[\s-]?){8,}|nigg|faggot|
 export default async (req) => {
   const q = new URL(req.url).searchParams.get('q') || ''
   if (!/^[a-z0-9]{1,10}$/.test(q)) return Response.json({ answers: [] }, { status: 400 })
-  const store = getStore('answers')
+  const store = getStore({ name: 'answers', consistency: 'strong' })
   let list = (await store.get(q, { type: 'json' })) || []
   if (req.method === 'POST') {
     let body = {}
