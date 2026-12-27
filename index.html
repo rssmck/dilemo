@@ -1,0 +1,387 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#c597f5"><title>dilemo.</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#201925;color:#20182a;font:16px Arial,sans-serif;letter-spacing:-.035em}main{--sky:#c69afa;width:min(100%,540px);margin:auto;background:var(--sky);height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;position:relative}
+header,section{padding:0 6%;position:relative}header,.row,button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{height:clamp(48px,8dvh,72px);font-size:15px;flex:none}
+button{background:transparent;color:inherit;font:inherit;letter-spacing:inherit;border:none;padding:0;text-align:left;cursor:pointer;touch-action:manipulation;min-height:42px}
+header button{font-weight:700;font-size:25px;letter-spacing:-.08em}header .link{font-size:15px;font-weight:400;letter-spacing:-.025em;text-decoration:underline;text-underline-offset:3px}
+figure{margin:0;flex:1;position:relative;min-height:0;mask-image:linear-gradient(transparent,#000 7%,#000 91%,transparent)}
+canvas{width:100%;height:100%;position:absolute}section{padding-bottom:clamp(12px,3.6dvh,32px)}
+h1,h2,p{margin:0}h1{font-size:min(26vw,14dvh,138px);letter-spacing:-.075em;margin-left:-.05em;line-height:.98}
+h2{font:normal min(8.8vw,4.8dvh,43px)/1.06 Georgia,serif;letter-spacing:-.04em;text-wrap:pretty}p{font-size:clamp(15px,2dvh,18px);line-height:1.32;max-width:38ch;margin:12px 0 0;letter-spacing:-.023em}
+nav{margin-top:clamp(14px,3.6dvh,34px)}nav button{width:100%;min-height:clamp(50px,7.5dvh,72px);font-size:clamp(18px,2.6dvh,23px);border-top:1px solid;line-height:1.1}
+nav button:last-child{border-bottom:1px solid}button:active{background:#ffffff40}
+nav button:after{content:'↗';font-size:18px}nav button.sub{font-size:16px;min-height:clamp(42px,6dvh,58px)}
+.row{font-size:14px;margin-bottom:14px;letter-spacing:-.02em}
+.row b{font-size:22px;font-weight:400;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+small{font-size:13px;letter-spacing:-.01em}em{font-style:normal;font-size:clamp(35px,8dvh,70px);letter-spacing:-.075em;display:block}
+#letters{display:flex;gap:6px;margin-top:16px}#letters button{border-bottom:1px solid;flex:1;justify-content:center;font-size:24px}#letters button:disabled{opacity:.3}
+@media(max-height:680px){h2{font-size:26px}p{font-size:14px;margin-top:8px}nav{margin-top:14px}nav button{min-height:45px}.row{margin-bottom:8px}section{padding-bottom:12px}}
+</style>
+<main><header></header><figure><canvas></canvas></figure><section><div id=content aria-live=polite></div><nav></nav></section></main>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),N=16384,fmt=n=>n.toLocaleString('en-GB')
+const day=Math.floor(Date.now()/86400000), date=new Date(day*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}).toLowerCase()
+function rand(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
+let R=rand(732),hubs=[]
+for(let i=0;i<34;i++){
+ let X,Y;for(let k=0;k<60;k++){X=R()*1.36-.18;Y=R()*1.34-.17;if(hubs.every(h=>Math.hypot(h.X-X,h.Y-Y)>.163))break}
+ if(i===0){X=.46;Y=.47}
+ let arms=Array.from({length:3+Math.floor(R()**1.4*22)},()=>[R()*6.28,.024+R()**1.2*.118,R(),R()])
+ hubs.push({X,Y,arms,tilt:R()-.5,r:1.7+R()*3.3,phase:R()*6})
+}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
+let density=N,goal=N,phase=0,last=0,turn=0,scene=0
+function network(t){
+ let w=c.clientWidth,h=c.clientHeight
+ if(!w||!h)return
+ const d=Math.min(devicePixelRatio||1,2)
+ if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)
+ let scale=Math.min(w,h*1.22),s=Math.max(.66,scale/385)
+ g.strokeStyle=g.fillStyle='#24192c'
+ let z=Math.max(0,Math.log2(N/Math.max(density,1))),count=Math.min(34,Math.max(1,34-z*3.1))
+ let pts=hubs.map((o,i)=>{
+ let a=.1*turn+Math.sin(t*.00018+o.phase)*.028
+ let u=o.X-.5,v=o.Y-.5
+ return [(u*Math.cos(a)-v*Math.sin(a)+.5)*w+Math.sin(t*.00036+i)*4,(v*Math.cos(a)+u*Math.sin(a)+.5)*h+Math.cos(t*.00043+i)*5,Math.max(0,Math.min(1,count-i))]})
+ function dot(x,y,r,f=true){g.beginPath();g.arc(x,y,r,0,Math.PI*2);f?g.fill():g.stroke()}
+ for(let i=0;i<pts.length;i++){
+ let [x,y,alpha]=pts[i],n=hubs[i];alpha=.085+.915*alpha
+ let nearest=Infinity,best=-1
+ for(let j=0;j<i;j++){
+ let [u,v]=pts[j],dist=Math.hypot(u-x,v-y)
+ if(dist<nearest){nearest=dist;best=j}
+ if(dist>scale*.63)continue
+ g.globalAlpha=.32*alpha;g.lineWidth=.54;g.setLineDash([1.6,3.5]);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+u)/2+(v-y)*.13,(y+v)/2+(x-u)*.13,u,v);g.stroke()
+ }
+ g.setLineDash([])
+ if(best>=0){g.lineWidth=.72;g.globalAlpha=alpha*.52;g.beginPath();g.moveTo(x,y);g.lineTo(...pts[best].slice(0,2));g.stroke()}
+ }
+ let remaining=Math.round(density)
+ pts.forEach(([x,y,alpha],i)=>{
+ let ghost=!alpha||remaining<=0;if(ghost)alpha=.095
+ let o=hubs[i],radius=scale*(1+z*.075)
+ let total=Math.min(o.arms.length,Math.max(0,Math.ceil((remaining-Math.ceil(count-i))/Math.ceil(count-i))))
+ if(ghost)total=o.arms.length;g.globalAlpha=.91*alpha;dot(x,y,o.r*s);if(!ghost)remaining--
+ for(let k=0;k<total;k++){
+ let [a,len,b,r]=o.arms[k];a+=Math.sin(t*.00054+o.phase)*.14+turn*.16
+ let L=len*radius,dx=Math.cos(a)*L,dy=Math.sin(a)*L
+ g.globalAlpha=(.34+b*.54)*alpha;g.lineWidth=.64*s;g.beginPath();g.moveTo(x,y)
+ g.bezierCurveTo(x+dx*.3-dy*o.tilt,y+dy*.3+dx*o.tilt,x+dx*.65-dy*.14,y+dy*.65+dx*.14,x+dx,y+dy);g.stroke()
+ dot(x+dx,y+dy,(.75+r*1.35)*s,b>.28);remaining--
+ }
+ })
+}
+function animate(t){
+ if(t-last>32){last=t;density=reduce?goal:density+(goal-density)*.16;turn=reduce?phase:turn+(phase-turn)*.115
+ if(Math.abs(density-goal)<.5)density=goal
+ if(!reduce||scene){network(reduce?0:t);scene=0}}
+ requestAnimationFrame(animate)}
+new ResizeObserver(()=>scene++).observe(c);requestAnimationFrame(animate)
+const sets=[
+['belonging','wanting to fit in',`have you ever laughed at a joke you didn’t get?
+have you ever said you knew a song, then waited for the chorus?
+have you ever gone somewhere just to avoid missing out?
+have you ever changed how you speak around certain people?
+have you ever checked what everyone else was wearing before getting dressed?
+have you ever kept quiet when a whole group got something wrong?
+have you ever pretended to like someone because your friends did?
+have you ever felt lonelier in a group than on your own?
+have you ever wondered if you’d be invited if you stopped organising things?
+have you ever stayed friends with someone just to be part of a group?`],
+['envy','wanting what someone else has',`have you ever checked how much someone your age earns?
+have you ever muted someone because their life looked too good?
+have you ever felt relieved when someone else failed too?
+have you ever looked up an old classmate just to see who’s doing better?
+have you ever wanted something more once a friend had it?
+have you ever played down someone’s success by calling it luck?
+have you ever disliked someone for being good at something you love?
+have you ever been glad a friend’s plans fell through?
+have you ever dreaded hearing someone’s good news?
+have you ever wanted to swap lives with a friend?`],
+['nostalgia','missing the past',`have you ever looked up a childhood home on street view?
+have you ever saved a voice note just to hear someone’s voice again?
+have you ever kept a ticket from a night out?
+have you ever gone back somewhere hoping it would feel the same?
+have you ever avoided a song because of who it reminds you of?
+have you ever kept an old phone for the messages?
+have you ever missed a version of yourself you didn’t like at the time?
+have you ever reread a conversation with someone you no longer speak to?
+have you ever missed someone you wouldn’t want back in your life?
+would you give up tomorrow to relive yesterday?`],
+['pride','what gets in the way of an apology',`have you ever kept walking after realising you went the wrong way?
+have you ever googled a word instead of asking what it meant?
+have you ever carried too much rather than ask for help?
+have you ever claimed you weren’t trying after losing?
+have you ever pretended you didn’t want something after being turned down?
+have you ever known you were wrong and finished the argument anyway?
+have you ever waited for someone else to text first, even for months?
+have you ever hidden a mistake that was easy to fix?
+have you ever turned down help you really needed?
+have you ever missed someone but refused to apologise first?`],
+['curiosity','the urge to find out',`have you ever zoomed in on the background of someone’s photo?
+have you ever walked more slowly to hear the end of a conversation?
+have you ever looked inside a stranger’s shopping basket?
+have you ever searched your own name online?
+have you ever read the last page of a book first?
+have you ever checked the price of a house after visiting it?
+have you ever followed an argument online for days?
+have you ever looked up the ending of a film you weren’t enjoying?
+have you ever read a message over someone’s shoulder?
+would you open a file containing everything anyone’s said about you?`],
+['regret','wishing you had chosen differently',`have you ever deleted a message before anyone saw it?
+have you ever wished you’d said yes to a night out?
+have you ever practised what you should have said on the way home?
+have you ever wished you’d taken more photos?
+have you ever apologised years after something happened?
+have you ever wanted a second chance at a first impression?
+have you ever wished you’d stayed in touch with a teacher?
+have you ever thought about a job you turned down?
+have you ever missed a chance to tell someone how you felt?
+would you undo one decision without knowing what else would change?`],
+['relief','when a weight lifts',`have you ever hoped plans would get cancelled?
+have you ever been pleased when a call went to voicemail?
+have you ever smiled when someone else asked the question you were afraid to ask?
+have you ever hoped the seat beside you would stay empty?
+have you ever felt happy to get home from a holiday?
+have you ever enjoyed a power cut?
+have you ever been secretly glad you weren’t picked?
+have you ever been glad someone else made a hard decision for you?
+have you ever felt better after admitting something embarrassing?
+have you ever been happy to see a friendship end?`]]
+const decks={
+duel:`would you read every review ever written about you?
+would you move abroad alone for a year?
+would you tell a friend you hated their new haircut?
+would you rather lose your photos than your messages?
+would you keep cash you found in an empty street?
+would you go to a gig on your own?
+would you let a friend choose your next tattoo?
+would you give up music for a year for £5,000?
+would you take a one way trip to the future?
+would you swap lives with me for a week?`,
+couples:`do you remember what i wore when we first met?
+did you tell a friend about me before our first date?
+do you prefer a night in together to going out?
+do you keep a photo of us that i’ve forgotten about?
+would you want us to spend a month living abroad?
+do you like surprises more than making plans together?
+do you think we have enough time apart?
+would you rather talk through an argument straight away?
+is there a small thing i do that you’d miss more than i realise?
+would you like to recreate our first date?`,
+party:`have you ever lied about being on your way?
+have you ever rehearsed a casual text in your notes?
+have you ever pretended not to see someone in public?
+have you ever made up an excuse to leave a party early?
+have you ever fancied someone in this room?
+have you ever blamed a message on autocorrect?
+have you ever searched for yourself in someone else’s photos?
+have you ever invented a birthday for free food?
+have you ever sent a screenshot to the person it was about?
+have you ever gone to a party for one person?`,
+'after dark':`have you ever dressed for someone who had no idea you liked them?
+have you ever posted a photo hoping one person would see it?
+have you ever deleted a flirty message before sending it?
+have you ever been attracted to someone you couldn’t stand?
+have you ever mistaken attention for attraction?
+have you ever kept a crush secret for over a year?
+have you ever imagined kissing a friend?
+have you ever pretended to be less experienced than you are?
+have you ever found it easier to talk about desire over text?
+is there something you’ve wanted to ask for but never said out loud?`}
+</script>
+<script>
+let finalised,repeat,first;let mode,qs,index,people,pool,answers,historyRows,word,hint,points,solved,group,player,ballots,size=4,toast=false,scores,guess,round=0,locked=false
+function view(title,right,body,buttons,action){
+ let header=$('header')
+ header.innerHTML='<button></button><span></span>'
+ let back=header.firstChild;back.textContent=title;back.onclick=home
+ if(title!=='dilemo.')back.className='link'
+ if(action){let link=document.createElement('button');link.className='link';link.textContent=right;link.onclick=action;header.lastChild.replaceWith(link)}else header.lastChild.textContent=right
+ $('#content').innerHTML=body
+ $('nav').replaceChildren()
+ for(let [name,fn,sub] of buttons){
+ let b=document.createElement('button');b.textContent=name;if(sub)b.className='sub'
+ b.onclick=()=>{if(!locked)fn(b)};$('nav').append(b)}
+ scene++
+}
+function home(){leaveRoom();
+ locked=false;phase=0;goal=N;mode='';pool=people=answers=historyRows=ballots=null;round=0
+ view('how to play',date,'<h1>dilemo.</h1>',[['play daily',()=>begin('daily')],['play together',menu],['after dark · 18+',dark,1]])
+ $('header button').onclick=rules
+}
+function rules(){view('dilemo.',date,'<h2>what connects today’s questions?</h2><p>answer privately or pass. the network shrinks to people who answered like you. the figures are simulated for this playtest.</p><p>after each pair, try to unscramble the hidden theme. solve it early for more points. your answers never affect your score.</p><p>answers stay in this tab. tap dilemo. to leave a round.</p>',[['play daily',()=>begin('daily')],['back',home,1]])}
+function menu(){round=0;view('dilemo.','one phone','<h2>play together</h2><p>pass the phone between turns. play somewhere you’re comfortable sharing the result.</p>',[['duel',()=>setup('duel')],['couples',()=>setup('couples')],['party',()=>setup('party')],['back',home,1]])}
+function setup(m){
+ let party=m==='party'
+ view('dilemo.',m,'<h2>'+m+'</h2><p>'+(party?'vote in secret, then see the room split. small groups can guess who voted which way. any drink works.':m==='couples'?'answer separately, then see where you agree. you can both pass. this is a conversation starter.':'both answer privately. then guess whether the other person agreed. one point per correct guess.')+'</p>',party?[
+ ['players · '+size,()=>{size=size===10?3:size+1;setup(m)}],['toast prompts · '+(toast?'on':'off'),()=>{toast=!toast;setup(m)}],['start',()=>begin(m)],['back',menu,1]]:[['start',()=>begin(m)],['back',menu,1]])
+}
+function begin(m){
+ finalised=repeat=false;mode=m;group=['party','couples','duel'].includes(m);index=0;phase=0;goal=N;solved=false;points=0;scores=[0,0];historyRows=[];answers=[]
+ let deck=sets[day%sets.length];word=deck[0];hint=deck[1];qs=(mode==='daily'?deck[2]:decks[m]).split('\n')
+ let rnd=rand(day+360)
+ let probs=qs.map(()=>.32+rnd()*.42)
+ people=group?[]:Array.from({length:N},()=>probs.map(p=>+(rnd()<p)))
+ pool=people
+ if(group)handoff(0);else ask()
+}
+function handoff(n){
+ player=n;if(!player)ballots=[]
+ view('dilemo.',mode+' · '+(index+1)+'/10','<h2>player '+(n+1)+'</h2><p>take the phone. keep your answer to yourself.</p>',[['ready',ask]])
+}
+function ask(){
+ let lead=group?'player '+(player+1):fmt(pool.length)+(index?' still match':' people')
+ view('dilemo.',mode+' · '+(index+1)+'/10','<div class=row><b>'+lead+'</b><small>'+(group?'private turn':'simulated')+'</small></div><h2>'+qs[index]+'</h2>',[['yes',()=>pick(1)],['no',()=>pick(0)],['pass',()=>pick(null),1]])
+}
+function pick(v){
+ if(group){
+ ballots.push({v})
+ if(mode==='duel'&&v!==null)return view('dilemo.','player '+(player+1),'<h2>did they pick the same answer?</h2>',[['same',()=>predict(true)],['different',()=>predict(false)]])
+ return passPhone()
+ }
+ answers.push(v);let before=pool.length
+ if(v!==null)pool=pool.filter(p=>p[index]===v)
+ goal=pool.length;phase+=v===null?0:v?1.4:-1.4
+ let pct=Math.round(100*people.filter(p=>p[index]===v).length/N)
+ historyRows.push({v,pct,n:goal})
+ let msg=v===null?'passed':pct+'% also said '+(v?'yes':'no')
+ view('dilemo.','simulated · '+(index+1)+'/10','<h2>'+msg+'</h2><p>'+fmt(goal)+' of '+fmt(before)+' still match your answers.</p>',[[nextLabel(),advance]])
+}
+function nextLabel(){return mode==='daily'&&!solved&&index%2===1?'try the hidden word':index===9?'see results':'next question'}
+function advance(){index++;if(mode==='daily'&&!solved&&index%2===0)return puzzle();if(index===10)result();else ask()}
+function puzzle(){
+ let r=rand(day*81),chars=word.split('')
+ for(let i=chars.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[chars[i],chars[j]]=[chars[j],chars[i]]}
+ let used=[],value=120-index*10
+ function render(){
+ let str=used.map(i=>chars[i]).join('')
+ view('dilemo.',value+' points','<h2>what links the questions?</h2><p>'+(index>=6?hint:'tap the letters to spell the theme.')+'</p><p style="font-size:24px">'+str+'·'.repeat(word.length-str.length)+'</p><div id=letters></div>',[['undo',()=>{used.pop();render()},1],[index===10?'reveal word':'keep playing',()=>{if(index===10)result();else ask()},1]])
+ chars.forEach((l,i)=>{let b=document.createElement('button');b.disabled=used.includes(i);b.textContent=l;b.onclick=()=>{used.push(i);if(used.length!==word.length)return render()
+ if(used.map(k=>chars[k]).join('')===word){solved=true;points=value;view('dilemo.',date,'<h2>'+word+'</h2><p>solved after '+index+' questions · '+points+' points</p>',[['continue',()=>index===10?result():ask()]])}
+ else view('dilemo.',date,'<h2>that’s not it.</h2><p>'+(index===10?'today’s word was '+word+'.':'another try in two questions.')+'</p>',[['continue',()=>index===10?result():ask()]])};$('#letters').append(b)})
+ }render()
+}
+function predict(val){ballots[player].guess=val;passPhone()}
+function passPhone(){
+ if(player+1<(mode==='party'?size:2))return handoff(player+1)
+ view('dilemo.',mode,'<h2>everyone ready?</h2>',[['show the round',groupReveal]])
+}
+function groupReveal(){
+ let yes=ballots.filter(a=>a.v===1).length,no=ballots.filter(a=>a.v===0).length,valid=yes+no===ballots.length,same=!yes||!no
+ let line=mode==='party'?yes+' yes · '+no+' no · '+(size-yes-no)+' passed':!valid?'round passed':same?'you agreed':'different answers'
+ if(mode==='duel'&&valid)ballots.forEach((b,i)=>scores[i]+=+(b.guess===same))
+ historyRows.push({same,valid,yes,no})
+ goal=Math.max(1,Math.round(N*(yes+no?Math.max(yes,no)/(yes+no):1)));phase+=1.7
+ let note=mode==='duel'?'player 1 · '+scores[0]+' &nbsp; player 2 · '+scores[1]:mode==='couples'?(valid?'what came to mind first?':''):toast?['toast the last person who made you laugh.','raise a glass to the host.','toast the person who organised tonight.','cheers to a plan that actually happened.'][index%4]:''
+ view('dilemo.',mode+' · '+(index+1)+'/10','<h2>'+line+'</h2><p>'+qs[index]+'</p><p>'+note+'</p>',[[index===9?'finish':'next question',()=>{index++;if(index===10)result();else handoff(0)}]])
+}
+function result(){
+ let n=answers.filter(v=>v!==null).length,valid=historyRows.filter(r=>r.valid),agreed=valid.filter(r=>r.same).length
+ let practice=false
+ if(mode==='daily'){
+ try{let key='dilemo.daily.'+day
+ if(localStorage.getItem(key)===null)localStorage.setItem(key,points)
+ else if(!finalised)practice=true
+ first=Number(localStorage.getItem(key))
+ }catch{first=points}
+ if(!finalised)repeat=practice
+ finalised=true
+ }
+ let title=mode==='duel'?scores.join(' : '):mode==='couples'?agreed+' / '+valid.length+' in common':mode==='party'?agreed+' unanimous rounds':mode==='daily'?points+' / 100':fmt(goal)+' matches'
+ let detail=group?(mode==='duel'?'correct guesses · player 1 / player 2':valid.length+' rounds without a pass'):(mode==='daily'?'today’s word was '+word+'. ':'')+(n?fmt(goal)+' of 16,384 simulated people matched all '+n+' of your answers.':'you passed on all ten.')
+ view('dilemo.',date,'<h2>'+title+'</h2><p>'+(mode==='daily'&&repeat?'practice · first score '+first+'/100. ':'')+detail+'</p>',[...(mode==='daily'?[[repeat?'share first score':'share score',share]]:[]),...(!group?[['review privately',()=>review(0),1]]:[]),['home',home,1]])
+}
+function review(i){let r=historyRows[i];view('dilemo.',(i+1)+'/10 · simulated','<h2>'+qs[i]+'</h2><p>'+(r.v===null?'passed':r.pct+'% also said '+(r.v?'yes':'no'))+'</p>',[['next',()=>review((i+1)%10)],['back to results',result,1]])}
+async function share(b){
+ let text='dilemo. '+date+'\n'+first+'/100 · '+(first?'solved after '+((120-first)/10)+' questions':'word unsolved')+'\nhave you done dilemo today?'
+ try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);b.textContent='copied'}}catch(e){if(e.name!=='AbortError')prompt('copy your score',text)}
+}
+</script><script src="peerjs.min.js"></script><script>
+let room=null
+function leaveRoom(){
+ let r=room;room=null
+ if(r){clearTimeout(r.timer);r.votes.clear();r.peer.destroy()}
+ if(location.hash.startsWith('#room='))history.replaceState(null,'',location.pathname+location.search)
+}
+function dark(){view('dilemo.','18+','<h2>after dark</h2><p>ten questions about attraction and desire. solo comparisons are simulated.</p>',[['i’m 18+ · play solo',()=>begin('after dark')],['start a room',()=>consent()],['back',home,1]])}
+function consent(id){
+ view('dilemo.','after dark · 18+','<h2>'+(id?'join a room':'start a room')+'</h2><p>only unanimous answers appear. a pass hides the result. with two players, you may be able to infer the other answer.</p><p>play with people you trust. votes go to the host’s browser. the connection can expose your ip address to peers and the connection service.</p>',[['i’m 18+ · '+(id?'join':'create link'),()=>connectRoom(id)],['cancel',home,1]])
+}
+function failRoom(msg){
+ leaveRoom();view('dilemo.','after dark','<h2>room closed</h2><p>'+msg+'</p>',[['back',home]])
+}
+function connectRoom(id){
+ if(!window.Peer)return failRoom('the connection library didn’t load. refresh and try again.')
+ let host=!id
+ let peer=new Peer({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
+ let r=room={host,peer,links:new Set(),votes:new Map(),i:-1,state:'connecting',matches:0,count:1}
+ const valid=()=>room===r
+ const end=()=>{if(valid())failRoom('couldn’t reach the room. check your connection and ask the host for a fresh link.')}
+ view('dilemo.','after dark','<h2>connecting…</h2>',[['cancel',home]])
+ r.timer=setTimeout(end,20000)
+ peer.on('error',e=>{if(!valid())return;if(r.i>=0&&e.type==='network')return;end()})
+ peer.on('open',myID=>{
+ if(!valid())return
+ if(host){clearTimeout(r.timer);r.url=location.href.split('#')[0]+'#room='+myID;lobby()}
+ else{
+ let link=r.up=peer.connect(id,{reliable:true,serialization:'json'})
+ link.on('data',d=>{if(valid()){clearTimeout(r.timer);receive(d)}})
+ link.on('close',()=>{if(valid()&&r.state!=='done')end()});link.on('error',end)
+ }
+ })
+ peer.on('connection',link=>{
+ if(!valid()||!host){link.close();return}
+ link.on('open',()=>{
+ if(!valid()||r.i!==-1||r.count>=10){link.send({type:'closed'});setTimeout(()=>link.close(),400);return}
+ r.links.add(link);r.count++;lobby()
+ })
+ link.on('data',d=>{if(valid()&&r.links.has(link)&&d?.type==='vote'&&d.i===r.i)vote(link,d.v)})
+ const dropped=()=>{if(!valid()||!r.links.delete(link))return;r.count--;if(r.i===-1)lobby();else if(r.state!=='done')failRoom('a player left. start a new room to keep the group the same for every vote.')}
+ link.on('close',dropped);link.on('error',dropped)
+ })
+}
+function sendAll(d){for(let link of room.links)link.send(d);receive(d)}
+async function invite(b){
+ let url=room.url
+ try{if(navigator.share)await navigator.share({title:'dilemo. after dark',url});else{await navigator.clipboard.writeText(url);b.textContent='link copied'}}catch(e){if(e.name!=='AbortError')prompt('copy this link',url)}
+}
+function lobby(){sendAll({type:'lobby',count:room.count})}
+function askGroup(){sendAll({type:'q',i:room.i+1})}
+function submitVote(v){
+ let r=room;if(!r||r.state!=='q')return
+ r.voted=true
+ view('dilemo.','after dark','<h2>waiting for everyone</h2><p>keep this tab open.</p>',[])
+ if(r.host)vote('me',v);else r.up.send({type:'vote',v,i:r.i})
+}
+function vote(key,v){
+ let r=room
+ if(r.state!=='q'||r.votes.has(key)||![0,1,2].includes(v))return
+ r.votes.set(key,v)
+ if(r.votes.size===r.count){
+ let a=[...r.votes.values()],result=a.every(x=>x===1)?1:a.every(x=>x===0)?0:2
+ r.votes.clear();sendAll({type:'result',result})
+ }
+}
+function receive(d){
+ let r=room;if(!r||!d)return
+ let label='after dark · '+(r.i+1)+'/10'
+ if(d.type==='closed')return failRoom('that room is full or has already started.')
+ if(d.type==='lobby'&&Number.isInteger(d.count)&&d.count>=1&&d.count<=10){
+ r.count=d.count;r.state='lobby'
+ view('dilemo.','after dark · 18+','<h2>'+d.count+' in the room</h2><p>'+(r.host?'invite up to nine friends. keep this tab open. the room locks when you start.':'waiting for the host to start. keep this tab open.')+'</p>',r.host?[['invite friends',invite],...(r.count>1?[['start game',askGroup]]:[]),['close room',home,1]]:[['leave',home,1]])
+ }else if(d.type==='q'&&d.i===r.i+1&&d.i<10){
+ r.state='q';r.i=d.i;r.voted=false;goal=N;phase++
+ view('dilemo.','after dark · '+(r.i+1)+'/10','<h2>'+decks['after dark'].split('\n')[r.i]+'</h2>',[['yes',()=>submitVote(1)],['no',()=>submitVote(0)],['pass',()=>submitVote(2),1]])
+ }else if(d.type==='result'&&r.state==='q'&&[0,1,2].includes(d.result)){
+ let done=r.i===9;r.state=done?'done':'result';if(d.result!==2)r.matches++
+ goal=d.result===2?N:40;phase++
+ view('dilemo.',label,'<h2>'+['everyone said no','everyone said yes','answer hidden'][d.result]+'</h2><p>'+(done?r.matches+' unanimous answers out of 10.':d.result===2?'someone passed or you chose differently.':'you all chose the same answer.')+'</p>',done?[['finish',home]]:r.host?[['next question',askGroup]]:[])
+ }
+}
+function launch(){let id=location.hash.match(/^#room=([a-zA-Z0-9_-]{12,90})$/);if(id)consent(id[1]);else home()}
+launch()
+
+</script></html>
