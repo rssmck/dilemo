@@ -16,7 +16,7 @@ export default async req => {
   h[n] = (h[n] || 0) + 1
   await store.setJSON(key, h)
   // until there are lots of real players, a baseline crowd keeps the comparison meaningful
-  const base = k => 100 * Math.exp(-((k - 10) ** 2) / (2 * 3.5 ** 2)) / (3.5 * Math.sqrt(2 * Math.PI))
+  const base = k => 100 * Math.exp(-((k - 13) ** 2) / (2 * 4.5 ** 2)) / (4.5 * Math.sqrt(2 * Math.PI))
   let below = 0, total = 0
   for (let k = 0; k <= 60; k++) {
     const c = (h[k] || 0) + base(k) - (k === n ? 1 : 0)
