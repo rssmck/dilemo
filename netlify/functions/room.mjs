@@ -79,7 +79,7 @@ export default async req => {
   if (b.op === 'next' && isHost && !meta.ended) {
     const list = await players(store, b.id)
     const res = meta.i >= 0 ? await result(store, b.id, meta, list) : null
-    if ((meta.i === -1 && list.length > 1) || res?.answers) {
+    if ((meta.i === -1 && list.length > (meta.max === 2 ? 1 : 2)) || res?.answers) {
       if (meta.i + 1 < meta.deck.length) { meta.i++; await store.setJSON(`${b.id}/meta`, meta) }
     }
   }

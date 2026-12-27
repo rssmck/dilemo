@@ -284,7 +284,7 @@ function failRoom(msg){
 const roomExtra=["you earn a lot more than your partner and they don’t know how much. do you tell them?", "someone at work fancies you and it’s making your days better. do you let it carry on?", "your friend is seeing someone you’ve slept with. they don’t know. do you tell them?", "your friend asks if their ex ever cheated. you know they did, years ago. do you tell them?", "your partner isn’t welcome at christmas. do you still go?", "the person you fancied at school messages: “i always liked you”. you’re in a relationship. do you reply?", "you could see a list of everyone who’s ever fancied you. do you look?", "your partner’s best friend says they’ve always wanted you. do you tell your partner?", "you kiss someone who’s perfect on paper and feel nothing. do you keep seeing them?", "someone you fancy only wants you when they’re drunk. do you take it anyway?", "you get one night with your celebrity crush. you’re in a relationship. do you go?", "your ex messages at 1am: “you up?”. you’re single. do you answer?", "you could find out if your partner thinks about someone else in bed. do you want to know?", "you meet someone on holiday and it feels like something. you have a partner at home. do you tell them about it?", "you find out your ex is engaged. does it ruin your day?", "someone everyone fancies asks you out. you don’t fancy them. do you go anyway?", "a friend you’ve never fancied says they’re in love with you. do you give it a try?", "you could get one honest answer from every ex about why it ended. do you want them?", "there’s a message in your phone you’d die if your partner read. is it from this year?", "there’s someone you think about more than you should. do they know?", "your partner asks your number. do you give the real one?", "when people ask why you’re single, is the real answer different from the one you give?", "your partner leaves their phone unlocked next to you and goes for a shower. do you look?", "you could read your partner’s messages from your first month together. do you?", "an ex has a photo of you you’d hate anyone to see. do you trust them with it?", "you notice your partner has muted your stories. do you say anything?", "your partner gets noticeably better looking than you. would it make you insecure?", "your ex’s new relationship is falling apart. does part of you enjoy it?"]
 function buildDeck(m){
  let seed=1+Math.floor(Math.random()*2e9)
- if(m==='after dark')return adult.flatMap(p=>p.slice(1).map(q=>[p[0],q]))
+ if(m==='after dark')return shuffled(adult.flatMap(p=>p.slice(1).map(q=>[p[0],q])),seed).slice(0,100)
  if(m==='couples')return shuffled(couplePlus,seed).map(q=>['couples',q])
  return shuffled(dailyBank.flatMap(([cat,list])=>list.map(q=>[cat,q])).concat(roomExtra.map(q=>['between us',q])),seed).slice(0,100)
 }
@@ -347,8 +347,8 @@ function receive(d){
  if(d.type==='lobby'&&Number.isInteger(d.count)&&d.count>=1&&d.count<=10){
  r.count=d.count;r.number=Number.isInteger(d.number)?d.number:0;r.state='lobby';r.names=Array.isArray(d.names)?d.names.slice(0,10).map(clean):[]
  if(modes[d.mode])r.mode=d.mode
- let pair=modes[r.mode]?.max===2,ready=pair?r.count===2:r.count>1
- view('dilemo.',r.mode||'room','<h2>'+(pair?(ready?'you’re both here':'waiting for them'):d.count+' in the room')+'</h2><p>'+Array.from({length:d.count},(_,k)=>esc(who(k+1))+(k+1===r.number?' (you)':'')).join(' · ')+'</p><p>'+(r.host?(pair?'send them the link.':'send the link. start when everyone’s in.'):'waiting for the host to start.')+'</p>',r.host?[['invite',invite],...(ready?[['start',askGroup]]:[]),['close room',home,1]]:[['leave',home,1]])
+ let pair=modes[r.mode]?.max===2,ready=pair?r.count===2:r.count>2
+ view('dilemo.',r.mode||'room','<h2>'+(pair?(ready?'you’re both here':'waiting for them'):d.count+' in the room')+'</h2><p>'+Array.from({length:d.count},(_,k)=>esc(who(k+1))+(k+1===r.number?' (you)':'')).join(' · ')+'</p><p>'+(r.host?(pair?'send them the link.':'send the link. you need three or more, so nobody can work out who said what.'):'waiting for the host to start.')+'</p>',r.host?[['invite',invite],...(ready?[['start',askGroup]]:[]),['close room',home,1]]:[['leave',home,1]])
  }else if(d.type==='q'&&d.i>r.i&&typeof d.text==='string'&&d.text.length<400&&Number.isInteger(d.total)){
  r.state='q';r.i=d.i;r.voted=false;r.total=Math.min(d.total,200);r.text=d.text;r.label=clean(d.label)+' · '+(r.i%10+1)+'/10';goal=N;phase++
  view('dilemo.',(r.i%10+1)+'/10','<p class=cat>'+esc(clean(d.label))+'</p><h2>'+esc(d.text)+'</h2>',[['yes',()=>submitVote(1)],['no',()=>submitVote(0)]])
@@ -361,7 +361,7 @@ function receive(d){
  let list=rows.map(([n,v,right])=>'<b>'+esc(who(n))+' · '+['no','yes','not telling'][v]+(right===true?' · read them right':right===false?' · got them wrong':'')+'</b>').join('<br>')
  let scores=Array.isArray(d.scores)&&duo()?d.scores.slice(0,2).map((x,k)=>esc(who(k+1))+' '+(Number.isInteger(x)?x:0)).join(' · '):''
  let note=pause||done?(r.count===2?'you matched on '+r.matches+' of '+(r.i+1)+'.':r.matches+' answers everyone agreed on, out of '+(r.i+1)+'.')+(scores?' read each other: '+scores+'.':''):(scores?'read each other: '+scores:'')
- view('dilemo.',r.label,'<h2>'+title+'</h2><p class=recall>'+esc(r.text)+'</p><p class=shared>'+list+'</p><p>'+note+'</p>',done?[['finish',home]]:r.host?[[pause?'next 10':'next question',askGroup],...(pause?[['finish',home,1]]:[])]:pause?[['leave room',home,1]]:[])
+ view('dilemo.',r.label,'<h2>'+title+'</h2><p class=recall>'+esc(r.text)+'</p>'+(modes[r.mode]?.max===2?'<p class=shared>'+list+'</p>':'')+'<p>'+note+'</p>',done?[['finish',home]]:r.host?[[pause?'next 10':'next question',askGroup],...(pause?[['finish',home,1]]:[])]:pause?[['leave room',home,1]]:[])
  }
 }
 
