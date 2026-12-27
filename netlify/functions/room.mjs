@@ -119,15 +119,19 @@ export default async req => {
   if (b.op === 'pick' && meta.mode === 'with someone' && typeof b.cat === 'string') {
     const list = await players(store, b.id), res = meta.i >= 0 ? await result(store, b.id, meta, list) : null, d = meta.deck, i = meta.i
     const me = list.findIndex(p => p.pid === b.pid)
-    if ((i === -1 ? meta.started : res?.answers) && d[i + 1] && me === (meta.turn || 0) % list.length) {
-      const j = d.findIndex((q, k) => k > i && q[0] === b.cat)
-      if (j > i) { const [q] = d.splice(j, 1); d.splice(i + 1, 0, q) }
+    if ((i === -1 ? meta.started : res?.answers && d[i + 1] && d[i][2] !== d[i + 1][2]) && d[i + 1] && me === (meta.turn || 0) % list.length) {
+      let j = i + 1
+      while (j < d.length && !(d[j][0] === b.cat && (j === i + 1 || d[j][2] !== d[j - 1][2]))) j++
+      if (j < d.length) {
+        let e = j + 1; while (e < d.length && d[e][2] === d[j][2]) e++
+        const group = d.splice(j, e - j); d.splice(i + 1, 0, ...group)
+      }
       meta.turn = (meta.turn || 0) + 1; meta.i++
       await store.setJSON(`${b.id}/meta`, meta)
     }
   }
-  if (b.op === 'vote' && meta.i === b.i && (b.k ?? 0) === (meta.k || 0) && [0, 1].includes(b.v)) {
-    await store.setJSON(`${b.id}/v/${meta.i}/${b.pid}`, { v: b.v, g: [0, 1].includes(b.g) ? b.g : null, t: meta.mode === 'with someone' ? String(b.t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) : '' })
+  if (b.op === 'vote' && meta.i === b.i && (b.k ?? 0) === (meta.k || 0) && Number.isInteger(b.v) && b.v >= 0 && b.v < 6) {
+    await store.setJSON(`${b.id}/v/${meta.i}/${b.pid}`, { v: b.v, g: Number.isInteger(b.g) && b.g >= 0 && b.g < 6 ? b.g : null, t: meta.mode === 'with someone' ? String(b.t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) : '' })
   }
   if (b.op === 'leave') {
     if (isHost) { meta.ended = true; await store.setJSON(`${b.id}/meta`, meta) }
@@ -148,7 +152,7 @@ export default async req => {
   }
   // whose turn it is to pick, and what's left to pick from
   const d = meta.deck, i = meta.i
-  if (meta.mode === 'with someone' && !meta.ended && d[i + 1] && (i === -1 ? meta.started : out.result?.answers))
+  if (meta.mode === 'with someone' && !meta.ended && d[i + 1] && (i === -1 ? meta.started : out.result?.answers && d[i][2] !== d[i + 1][2]))
     out.pick = { who: (meta.turn || 0) % list.length + 1, cats: [...new Set(d.slice(i + 1).map(q => q[0]))].slice(0, 30) }
   return ok(out)
 }

@@ -17,13 +17,13 @@ export default async req => {
     let b = {}
     try { b = await req.json() } catch {}
     const at = Date.now(), name = clean(b.name, 16), mode = clean(b.mode, 30), dev = clean(b.dev, 16)
-    const answers = (Array.isArray(b.answers) ? b.answers.slice(0, 40) : []).filter(a => Array.isArray(a) && typeof a[1] === 'string' && a[1].length <= 400 && [0, 1].includes(a[2]))
+    const answers = (Array.isArray(b.answers) ? b.answers.slice(0, 40) : []).filter(a => Array.isArray(a) && typeof a[1] === 'string' && a[1].length <= 400 && Number.isInteger(a[2]) && a[2] >= 0 && a[2] < 6)
     // the running count per question
     if (answers.length) {
       const tally = getStore({ name: 'tally', consistency: 'strong' })
       for (const a of answers) {
         const key = qid(a[1]), cur = (await tally.get(key, { type: 'json' })) || { t: a[1], c: clean(a[0], 40), m: mode, y: 0, n: 0 }
-        if (a[2]) cur.y++; else cur.n++
+        if (a[1].includes('::')) { cur.o = cur.o || {}; cur.o[a[2]] = (cur.o[a[2]] || 0) + 1 } else if (a[2]) cur.y++; else cur.n++
         cur.who = (cur.who || []).concat([[name || 'no name', a[2]]]).slice(-60)
         await tally.setJSON(key, cur)
       }
@@ -49,7 +49,7 @@ export default async req => {
     days.push({ day: d, plays })
   }
   const tally = getStore({ name: 'tally', consistency: 'strong' })
-  const crowd = (await Promise.all((await tally.list()).blobs.slice(0, 3000).map(x => tally.get(x.key, { type: 'json' })))).filter(Boolean).sort((a, b) => (b.y + b.n) - (a.y + a.n))
+  const crowd = (await Promise.all((await tally.list()).blobs.slice(0, 3000).map(x => tally.get(x.key, { type: 'json' })))).filter(Boolean).sort((a, b) => (b.y + b.n + Object.values(b.o || {}).reduce((x, y) => x + y, 0)) - (a.y + a.n + Object.values(a.o || {}).reduce((x, y) => x + y, 0)))
   // every room so far, with who said what
   const rs = getStore({ name: 'rooms', consistency: 'strong' })
   const all = (await rs.list()).blobs.map(x => x.key)
