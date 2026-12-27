@@ -12,6 +12,9 @@ const DUO = ['couples', 'duel', 'after dark', 'with someone']
 const ok = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 const token = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('')
 const clean = n => String(n || '').replace(/[^\p{L}\p{N} ._'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16)
+// same short code the phones use for a question
+const qid = s => { let h = 5381; for (const ch of s) h = (Math.imul(h, 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36) }
+const seenList = x => Array.isArray(x) ? x.slice(-3000).filter(k => typeof k === 'string' && /^[a-z0-9]{1,10}$/.test(k)) : []
 const okId = x => typeof x === 'string' && /^[a-z0-9]{8,24}$/.test(x)
 
 async function players(store, id) {
@@ -51,11 +54,12 @@ export default async req => {
 
   if (b.op === 'create') {
     const mode = MAX[b.mode] ? b.mode : 'party'
-    const deck = Array.isArray(b.deck) ? b.deck.slice(0, 200).filter(q => Array.isArray(q) && typeof q[0] === 'string' && typeof q[1] === 'string').map(q => [q[0].slice(0, 40), q[1].slice(0, 400)]) : []
+    const deck = Array.isArray(b.deck) ? b.deck.slice(0, 400).filter(q => Array.isArray(q) && typeof q[0] === 'string' && typeof q[1] === 'string').map((q, k) => [q[0].slice(0, 40), q[1].slice(0, 400), Number.isInteger(q[2]) ? q[2] : 100000 + k]) : []
     if (!deck.length) return ok({ error: 'no questions' }, 400)
     const id = token(12), pid = token(16), at = Date.now()
     await store.setJSON(`${id}/meta`, { mode, max: MAX[mode], deck, host: pid, i: -1, ended: false, broken: false, at })
     await store.setJSON(`${id}/p/${pid}`, { name: clean(b.name), at })
+    await store.setJSON(`${id}/s/${pid}`, seenList(b.seen))
     return ok({ id, pid })
   }
 
@@ -68,6 +72,7 @@ export default async req => {
     if (meta.ended || meta.i !== -1 || list.length >= meta.max) return ok({ closed: true })
     const pid = token(16)
     await store.setJSON(`${b.id}/p/${pid}`, { name: clean(b.name), at: Date.now() })
+    await store.setJSON(`${b.id}/s/${pid}`, seenList(b.seen))
     return ok({ id: b.id, pid })
   }
 
@@ -80,6 +85,17 @@ export default async req => {
     const list = await players(store, b.id)
     const res = meta.i >= 0 ? await result(store, b.id, meta, list) : null
     if ((meta.i === -1 && list.length > (meta.max === 2 || ['wild', 'unhinged', 'ridiculous'].includes(meta.mode) ? 1 : 2)) || res?.answers) {
+      // at the start, chains nobody in the room has seen go first; chains stay whole
+      if (meta.i === -1) {
+        const { blobs } = await store.list({ prefix: b.id + '/s/' })
+        const union = new Set((await Promise.all(blobs.map(x => store.get(x.key, { type: 'json' })))).flat().filter(Boolean))
+        if (union.size) {
+          const groups = []
+          for (const q of meta.deck) { const g = groups[groups.length - 1]; if (g && g.c === q[2]) g.qs.push(q); else groups.push({ c: q[2], qs: [q] }) }
+          const fresh = groups.filter(g => !g.qs.some(q => union.has(qid(q[1]))))
+          meta.deck = fresh.concat(groups.filter(g => !fresh.includes(g))).flatMap(g => g.qs)
+        }
+      }
       if (meta.i + 1 < meta.deck.length) { meta.i++; await store.setJSON(`${b.id}/meta`, meta) }
     }
   }
