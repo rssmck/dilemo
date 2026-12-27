@@ -193,7 +193,7 @@ function recap(){
  shape=[r.points,100-r.points,r.points>=60]
 }
 function permission(v,cb){
- view('dilemo.','your choice','<h2>share your “'+(v?'yes':'no')+'”?</h2><p>sharing shows your player number and answer after this vote. others may be able to work out private answers.</p>',[['keep private',()=>cb(false)],['share this answer',()=>cb(true)]])
+ view('dilemo.','your call','<h2>reveal your “'+(v?'yes':'no')+'”?</h2><p>reveal it and they’ll know it was you. keep it to yourself and let them wonder.</p>',[['reveal it',()=>cb(true)],['keep it to myself',()=>cb(false)]])
 }
 function predict(val){ballots[player].guess=val;passPhone()}
 function passPhone(){
