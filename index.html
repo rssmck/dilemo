@@ -390,7 +390,7 @@ function receive(d){
  r.raw=d.text;r.cat=String(d.label||'').slice(0,40);let nm=r.names?.[(r.number===1?2:1)-1],parts=d.text.replace(/\{them\}/g,nm||'the person you’re playing with').split('::');d.text=parts[0];r.opts=parts[1]?parts[1].split('|').slice(0,4):null
  r.state='q';r.i=d.i;r.voted=false;r.answered=undefined;r.typing=false;r.total=Math.min(d.total,400);r.text=d.text;r.label=(r.i%10+1)+'/10';goal=N;phase++
  saw(d.text);if(!r.block||r.i%10===0)r.block={n:0,same:0,split:0,splitQ:'',close:null}
- r.T=r.mode==='with someone'?9000:['after dark','ridiculous','wild'].includes(r.mode)?10000:12000;r.deadline=performance.now()+r.T;r.buzz=0
+ r.T=r.mode==='with someone'?20000:['after dark','ridiculous','wild'].includes(r.mode)?10000:12000;r.deadline=performance.now()+r.T;r.buzz=0
  view('dilemo.',r.label,'<p class=cat>'+esc(String(d.label).slice(0,40))+'</p>'+timer(r.T/1000,'',1)+'<h2>'+esc(d.text)+'</h2>',[...answerBtns(r,submitVote),...(['after dark','with someone','ridiculous','wild'].includes(r.mode)?[['shuffle',b=>{if(r.answered!==undefined)return;b.textContent='…';api({op:'shuffle',id:r.id,pid:r.pid,k:r.k}).then(st=>room===r&&apply(st)).catch(()=>{})},1]]:[])])
  let id=r.tick=(r.tick||0)+1;requestAnimationFrame(()=>roomTick(r,id))
  }else if(d.type==='result'&&r.state==='q'&&d.i===r.i&&Array.isArray(d.answers)){
