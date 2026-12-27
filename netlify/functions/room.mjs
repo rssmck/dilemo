@@ -7,8 +7,8 @@
 //   r/<i>             { answers, scores }     the result, written once everyone has voted
 import { getStore } from '@netlify/blobs'
 
-const MAX = { couples: 2, duel: 2, party: 10, 'after dark': 10 }
-const DUO = ['couples', 'duel', 'after dark']
+const MAX = { couples: 2, duel: 2, party: 10, 'after dark': 10, 'with someone': 2 }
+const DUO = ['couples', 'duel', 'after dark', 'with someone']
 const ok = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 const token = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('')
 const clean = n => String(n || '').replace(/[^\p{L}\p{N} ._'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16)
@@ -36,7 +36,7 @@ async function result(store, id, meta, list) {
     const other = rows.find(r => r[0] !== n)
     const right = duo && other && x.g !== null ? x.g === other[1].v : null
     if (right) scores[n - 1]++
-    return [n, x.v, right]
+    return x.t ? [n, x.v, right, x.t] : [n, x.v, right]
   })
   const res = { answers, scores }
   await store.setJSON(`${id}/r/${i}`, res)
@@ -84,7 +84,7 @@ export default async req => {
     }
   }
   if (b.op === 'vote' && meta.i === b.i && [0, 1].includes(b.v)) {
-    await store.setJSON(`${b.id}/v/${meta.i}/${b.pid}`, { v: b.v, g: [0, 1].includes(b.g) ? b.g : null })
+    await store.setJSON(`${b.id}/v/${meta.i}/${b.pid}`, { v: b.v, g: [0, 1].includes(b.g) ? b.g : null, t: meta.mode === 'with someone' ? String(b.t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) : '' })
   }
   if (b.op === 'leave') {
     if (isHost) { meta.ended = true; await store.setJSON(`${b.id}/meta`, meta) }
