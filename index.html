@@ -17,7 +17,7 @@ nav button:after{content:'↗';font-size:18px}nav button.sub{font-size:16px;min-
 small{font-size:13px;letter-spacing:-.01em}em{font-style:normal;font-size:clamp(35px,8dvh,70px);letter-spacing:-.075em;display:block}
 #letters{display:flex;gap:6px;margin-top:16px}#letters button{border-bottom:1px solid;flex:1;justify-content:center;font-size:24px}#letters button:disabled{opacity:.3}
 @media(max-height:680px){h2{font-size:26px}p{font-size:14px;margin-top:8px}nav{margin-top:14px}nav button{min-height:45px}.row{margin-bottom:8px}section{padding-bottom:12px}}
-</style>
+nav button.chosen{background:#21172c;color:var(--sky)}nav button{padding:5px 0}#tomorrow{font-size:14px;font-variant-numeric:tabular-nums} </style>
 <main><header></header><figure><canvas></canvas></figure><section><div id=content aria-live=polite></div><nav></nav></section></main>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),N=16384,fmt=n=>n.toLocaleString('en-GB')
@@ -150,6 +150,8 @@ have you ever been secretly glad you weren’t picked?
 have you ever been glad someone else made a hard decision for you?
 have you ever felt better after admitting something embarrassing?
 have you ever been happy to see a friendship end?`]]
+sets.push(...[["trust","what a broken promise can cost","have you ever handed someone your unlocked phone and immediately worried?\nwould you let a stranger watch your bag on a train?\nhave you ever told a secret after promising you wouldn’t?\ndo you have someone who could spend £100 of your money without asking?\nhave you ever checked someone’s story with a third person?\nwould you leave your spare keys with a neighbour?\nhave you ever shared a password and later changed it without saying why?\nwould you let a friend book a trip for you without seeing the details?\nhave you ever kept good news quiet because someone might tell others?\nwould you believe someone who lied to protect you before?"],["guilt","the feeling that makes you confess","have you ever avoided opening a message because you’ve left it too long?\nhave you ever put an item back in the wrong aisle while nobody was looking?\nhave you ever made a donation because someone was watching?\nhave you ever bought something nice for someone after snapping at them?\nhave you ever taken credit for something that went right by accident?\nhave you ever pretended to be ill and spent the day unable to enjoy it?\nhave you ever eaten the last one and hidden the wrapper?\nhave you ever felt bad for enjoying a day off?\nis there an apology you still owe someone?\nhave you ever admitted something just to get it off your chest?"],["luck","what you can’t plan for","have you ever made a wish at 11:11?\ndo you have an item you wear on important days?\nhave you ever avoided saying something in case you jinxed it?\nhave you ever let a coin toss make a real decision for you?\nhave you ever chosen numbers based on a birthday?\nhave you ever got a job through a chance meeting?\nhave you ever missed a bus and been grateful for it later?\nhave you ever repeated a ritual because it worked once?\nwould you take a 50% chance of £500 over a guaranteed £200?\ndo you think a single coincidence changed your life?"],["attention","what you get when all eyes are on you","have you ever walked past someone twice hoping they’d notice you?\nhave you ever posted a photo then checked who saw it?\nhave you ever retold a story louder because nobody reacted?\nhave you ever pretended to be quieter than usual so someone would ask why?\nhave you ever chosen a seat so a particular person could see you?\nhave you ever worn something just to get a reaction?\ndo you enjoy people singing happy birthday to you?\nhave you ever kept a conversation going after losing interest in the person?\nhave you ever done a good deed and hoped someone saw it?\nhave you ever missed being liked by someone you didn’t like back?"],["money","what people mean when they ask if you can afford it","have you ever checked a menu online before agreeing to go out?\nhave you ever pretended an expensive purchase was on sale?\nhave you ever rounded down the price when someone asked what you paid?\ndo you notice who never buys a round?\nhave you ever split a bill equally when you ordered much less?\nhave you ever chased someone for less than £2?\nhave you ever hidden how little you had left before payday?\nwould you tell a friend exactly how much you earn?\nhave you ever felt awkward accepting a generous gift?\nwould you rather lend a friend £50 than ask them for £5?"],["silence","what fills a room when the talking stops","have you ever turned off the radio to park?\nhave you ever worn headphones with nothing playing?\nhave you ever pretended your microphone wasn’t working?\ndo you find it hard to eat alone without something playing?\nhave you ever taken a long route home for a few quiet minutes?\nhave you ever let a call ring out just to avoid talking?\ndo you feel the need to fill a pause in conversation?\nhave you ever sat in a parked car after arriving home?\ncan you sit with your closest friend for an hour without speaking?\nhave you ever said nothing when you knew someone wanted a reply?"],["fear","the feeling behind a racing heart","have you ever run upstairs after turning the lights off?\nhave you ever checked behind a shower curtain?\nhave you ever looked up a film’s ending so you could relax?\nhave you ever avoided opening an email you were waiting for?\nhave you ever pretended to enjoy a ride you hated?\nhave you ever slept with a light on as an adult?\nhave you ever put off a phone call for more than a week?\nhave you ever talked yourself out of applying for something?\nhave you ever said you didn’t want something because you might fail?\ndoes the idea of being forgotten bother you?"],["kindness","what a stranger can show you on a bad day","have you ever quietly paid for a stranger’s food?\nhave you ever complimented someone because they looked nervous?\nhave you ever made space for someone standing alone at a party?\nhave you ever returned a lost thing without leaving your name?\nhave you ever sent a friend food without telling them first?\nhave you ever pretended to need help so someone could feel useful?\nhave you ever let someone win without telling them?\nhave you ever written a positive review for one particular employee?\nhave you ever remembered a stranger’s small gesture for years?\nwould you give up a window seat for someone on their first flight?"],["patience","what a slow queue tests","have you ever switched queues and watched your old one move faster?\nhave you ever played a voice note at double speed?\nhave you ever skipped to the end of a recipe video?\nhave you ever pressed a lift button that was already lit?\nhave you ever walked instead of waiting for a bus that would arrive sooner?\nhave you ever searched for spoilers halfway through a series?\nhave you ever finished someone’s sentence for them?\nhave you ever abandoned a purchase because the queue was too long?\nhave you ever sent a second text within a minute of the first?\nwould you wait a year for twice the prize?"],["privacy","what you give up when you share everything","have you ever angled your screen away from a stranger?\nhave you ever cleared a harmless search because it looked odd?\nhave you ever turned off read receipts for one person?\nwould you let your friends see your notes app?\nhave you ever deleted a draft nobody else would have seen?\ndo you close your door when you’re home alone?\nhave you ever hidden a hobby from people at work?\nwould you show a friend your entire camera roll?\nhave you ever wanted a whole day when nobody knew where you were?\nis there a part of your life you keep entirely offline?"],["comfort","what you might find in an old jumper","have you ever watched the same episode three times in a week?\nhave you ever packed your own pillow for a trip?\ndo you order the same dish even when you plan to try something new?\nhave you ever kept clothes long after they wore out?\nhave you ever made a childhood meal after a bad day?\nhave you ever left a familiar show on while you fell asleep?\nhave you ever cancelled an outing because you were already in pyjamas?\ndo you have a favourite mug you’d hate to break?\nhave you ever called someone just to hear a familiar voice?\nwould you give up a bigger home to stay near familiar faces?"],["honesty","what can make a compliment worth believing","have you ever said you were five minutes away before leaving home?\nhave you ever said you’d seen a film you only knew from clips?\nhave you ever blamed your phone for missing a call?\nhave you ever exaggerated how busy you were?\nwould you tell someone you disliked a gift if they could return it?\nhave you ever invented a reason to end a conversation?\nhave you ever admitted your part in an argument before telling the story?\nhave you ever told someone a meal was good while leaving most of it?\nwould you correct a cashier who gave you too much change?\nhave you ever left out a detail because it made you look bad?"],["ambition","the drive to go further","have you ever imagined the speech you’d give if you won an award?\nhave you ever checked what someone in your dream job did at your age?\nhave you ever practised introducing yourself with a title you don’t have?\nwould you start again at the bottom to do something you love?\nhave you ever kept a goal quiet because it sounded too big?\nhave you ever felt behind even after hitting a milestone?\nwould you move somewhere you knew nobody for the right opportunity?\nhave you ever wanted a job more for the title than the work?\nhave you ever sacrificed a night you were excited about to get ahead?\nwould you still chase your biggest goal if nobody ever found out?"],["habit","something you do without thinking","have you ever unlocked your phone and forgotten why?\ndo you put the same shoe on first every morning?\nhave you ever walked towards an old address by mistake?\nhave you ever checked the fridge twice without eating anything?\ndo you always sit in the same spot when you can?\nhave you ever opened an app straight after closing it?\nhave you ever ordered your usual before looking at the menu?\nhave you ever said “you too” when it made no sense?\ndo you check your pockets even when you know where your keys are?\nhave you ever kept doing something long after you stopped enjoying it?"],["distance","what separates two places","have you ever checked how far away someone lives before messaging them?\nhave you ever taken two buses just to see someone for ten minutes?\nhave you ever zoomed out on a map to see two places at once?\nhave you ever let a friendship fade after someone moved away?\nhave you ever stayed up late to call someone in another time zone?\nwould you travel four hours for a first date?\nhave you ever realised you see a faraway friend more than a neighbour?\nhave you ever missed a place you couldn’t wait to leave?\nwould you move closer to someone if they never asked you to?\nhave you ever felt closer to someone after moving away?"],["change","what makes a before and after photo interesting","have you ever cut your hair after a difficult week?\nhave you ever rearranged your room at midnight?\nhave you ever gone by a different name in a new group?\nhave you ever deleted all your old posts in one go?\nhave you ever kept a photo to remind yourself how far you’ve come?\nhave you ever wanted to move somewhere nobody knows you?\nhave you ever met an old friend and felt like a different person?\nhave you ever gone back on an opinion you defended for years?\nwould your younger self recognise your life today?\nhave you ever stayed somewhere just because starting over felt harder?"],["memory","what a familiar smell can bring back","have you ever walked into a room and forgotten why?\ncan you still recite a phone number you haven’t used in years?\nhave you ever recognised a song from a single note?\nhave you ever remembered an embarrassing moment while trying to sleep?\ncan you picture your first classroom?\nhave you ever forgotten a name seconds after hearing it?\nhave you ever been certain two people told the same story differently?\nhave you ever mistaken a dream for something that happened?\nhave you ever kept a broken object because of one particular day?\nis there a moment you wish you could replay exactly?"]])
+const pairs=[["you can keep just one for a year. which stays?","music on demand","hot showers","weekends off","your camera roll","your favourite clothes","coffee and tea","takeaways","group chats","your own bedroom","live sport","birthday celebrations","maps on your phone","chocolate","your favourite chair","a dishwasher","a car","holidays abroad","your favourite books","your usual haircut","streaming tv","headphones","social media","fresh bread","a garden","voice notes","late nights out","online shopping","your favourite shoes","long lie-ins","a gym membership","cinema trips","home delivery","your favourite perfume","your favourite games"],["you get one honest answer. what do you ask?","who misses me?","what am i best at?","who have i hurt?","what do people notice first?","who secretly looks up to me?","what do i get wrong about myself?","who would drop everything for me?","when was i happiest?","what should i stop worrying about?","who did i almost meet?","what makes me hard to live with?","what will i regret buying?","who remembers our first meeting?","what do people copy from me?","when did i change the most?","who talks about me when i’m gone?","which risk should i take?","what am i wasting time on?","who has had a crush on me?","what have i been lucky to avoid?","what story do i tell too often?","who would like a second chance?","what am i better at than i think?","who do i make nervous?","which friendship will last longest?","what do people find funny about me?","who would i be in another city?","what makes me easy to love?","when did i get someone all wrong?","which day will i remember at 80?","what am i pretending not to know?","who would defend me in a room?","what did i give up too soon?","who knows me best?"],["you wake up tomorrow with one new ability. which one?","speak every language","sleep perfectly anywhere","spot every lie","play every instrument","remember every name","make anyone laugh","breathe underwater","find anything you’ve lost","cook any dish from memory","read a book in a minute","pause time for ten seconds","never get lost","run without getting tired","know when to leave a party","draw exactly what you imagine","win any argument","understand animals","revisit a dream","sing any note","teleport once a week","stay calm under pressure","see an hour into the future","dance to anything","forget one memory a month","grow any plant overnight","fix anything you break","know when someone misses you","be invisible for five minutes","remember every conversation","fall asleep on command","hear what strangers think of you","find the best deal every time","see in the dark","make a perfect first impression"],["you’ve got a free weekend. it’s all paid for. what do you pick?","a cabin with no signal","front row at your favourite gig","a sleeper train across europe","a house party with old friends","a private cinema for ten","two days at a spa","a tiny flat in paris","a tent beside a lake","backstage at a festival","a beach with nobody else on it","a stadium final","a road trip with no plan","a cooking class in italy","a bookshop all to yourself","a treehouse in the mountains","a boat with your closest friends","a table at a world-famous restaurant","a reunion at your old school","a hotel room with unlimited room service","a weekend learning to surf","a night under the northern lights","a comedy show with your favourite comic","a train to a mystery destination","a music studio and a producer","a cottage where you grew up","a city break with a stranger","a festival of your favourite films","a guided tour of a closed museum","a rooftop dinner for two","a day on a film set","a dance floor until sunrise","a pottery studio by the sea","a castle full of your friends","a flight lesson"]]
 const decks={
 duel:`would you read every review ever written about you?
 would you move abroad alone for a year?
@@ -180,20 +182,11 @@ have you ever blamed a message on autocorrect?
 have you ever searched for yourself in someone else’s photos?
 have you ever invented a birthday for free food?
 have you ever sent a screenshot to the person it was about?
-have you ever gone to a party for one person?`,
-'after dark':`have you ever dressed for someone who had no idea you liked them?
-have you ever posted a photo hoping one person would see it?
-have you ever deleted a flirty message before sending it?
-have you ever been attracted to someone you couldn’t stand?
-have you ever mistaken attention for attraction?
-have you ever kept a crush secret for over a year?
-have you ever imagined kissing a friend?
-have you ever pretended to be less experienced than you are?
-have you ever found it easier to talk about desire over text?
-is there something you’ve wanted to ask for but never said out loud?`}
+have you ever gone to a party for one person?`}
+const adult=[["chemistry","have you ever noticed someone’s voice before their face?","has the way someone smells ever changed how attracted you felt to them?","have you ever felt a spark during a completely ordinary conversation?","have you ever dressed for someone who had no idea you liked them?","have you ever stayed somewhere longer hoping to be alone with someone?","have you ever wanted to kiss someone you didn’t particularly like?","have you ever been more attracted to someone after seeing them with somebody else?","has a kiss ever made you lose interest immediately?","have you ever mistaken the thrill of being wanted for wanting someone back?","have you ever felt more chemistry in a moment of silence than during a kiss?"],["behind closed doors","do you find it easier to describe what you want in a message than face to face?","have you ever rehearsed how to bring up a desire and then said nothing?","is there something you’d try if you knew you wouldn’t be judged?","have you ever held back a fantasy because you worried it might sound like a request?","have you ever wanted someone to ask a question you couldn’t bring yourself to answer first?","would you feel comfortable telling a partner what you enjoy on your own?","have you ever wanted more tenderness but felt embarrassed to ask for it?","have you ever pretended to know what you liked because you felt you should?","is there something you’d feel safer admitting to a stranger than to someone you love?","would you still want to keep some desires private in a relationship with complete trust?"],["fantasy","has a dream ever changed the way you looked at someone the next day?","have you ever imagined a different ending to a night out?","have you ever been surprised by who turned up in a sexual fantasy?","is there a fantasy you enjoy precisely because it could never happen?","have you ever imagined being a more confident version of yourself during intimacy?","have you ever fantasised about someone you’d turn down in real life?","would you want to know if someone you see regularly has fantasised about you?","have you ever felt guilty about a fantasy you had no intention of acting on?","would it bother you if a partner sometimes fantasised about someone else?","is there a part of your imagination you’d rather nobody ever understood?"],["on your own","have you ever looked forward to having the house to yourself for a very private reason?","have you ever felt uncomfortable saying the word masturbation out loud?","have you ever used self-pleasure to help you fall asleep?","have you ever preferred time alone to sex with someone you liked?","have you ever discovered something you enjoy alone that you struggle to ask for with someone else?","have you ever felt embarrassed by how often you think about sex?","have you ever felt pressure to want sex more often than you do?","have you ever hidden something you read or watched because it turned you on?","could you talk about masturbation with a partner without making a joke?","would you feel comfortable saying you wanted time alone for pleasure tonight?"],["the almost","have you ever replayed a moment when you nearly kissed someone?","have you ever taken the long way home just to stay beside someone?","have you ever left a message deliberately open to a flirty interpretation?","have you ever wondered if a friend was waiting for you to make a move?","have you ever stopped flirting because you realised it might actually lead somewhere?","have you ever thought about someone you met once for longer than someone you dated?","have you ever wondered what would have happened if you’d stayed another ten minutes?","have you ever let someone believe you weren’t attracted to them when you were?","is there someone you wish you’d kissed when you had the chance?","have you ever been glad nothing happened because reality might have spoiled it?"],["off limits","have you ever found someone more attractive after learning they were unavailable?","have you ever had a crush on a friend’s ex?","have you ever enjoyed flirting more because nobody else noticed?","have you ever kept a conversation going that you’d feel uneasy showing a partner?","would a secret emotional connection hurt you more than a one-off kiss?","have you ever avoided someone because you didn’t trust your own feelings around them?","have you ever been jealous of someone you had no intention of dating?","have you ever wanted to be chosen by someone you knew you’d turn down?","would you want to hear about a partner’s passing crush if nothing happened?","have you ever realised a line had been crossed only after you felt the need to hide it?"],["body language","can a particular accent turn you on?","have you ever noticed someone’s hands and imagined what their touch might feel like?","have you ever become aware of your breathing around someone you liked?","have you ever felt unexpectedly turned on in a public place?","have you ever ended eye contact because it felt too intimate?","has an ordinary goodbye hug ever stayed on your mind for days?","have you ever felt self-conscious about a part of you someone else loved?","have you ever found it harder to be looked at than to be touched?","have you ever worried so much about how you looked that you stopped enjoying the moment?","could you tell someone exactly how you’d like to be touched?"],["no performance","have you ever acted more experienced than you felt?","have you ever laughed to cover up feeling nervous during intimacy?","have you ever worried you were taking too long to enjoy yourself?","have you ever pretended to enjoy a kiss?","have you ever felt pressure to make something sound better when telling your friends?","have you ever faked an orgasm to avoid an awkward conversation?","have you ever struggled to say that something you used to enjoy no longer felt good?","have you ever lost interest halfway through and felt unsure how to say so?","would you feel comfortable asking to stop even if you were the one who initiated?","have you ever felt closer to someone after you both agreed to stop?"],["being wanted","have you ever posted a photo hoping one particular person would see it?","have you ever checked who liked someone else’s photo because you felt jealous?","have you ever missed the attention more than the person?","have you ever gone on a date mainly to feel desirable again?","have you ever lost interest as soon as you knew someone liked you back?","have you ever wanted an ex to see you looking good even though you’d moved on?","have you ever been attracted to how someone saw you more than to who they were?","have you ever felt lonely immediately after being intimate with someone?","have you ever wanted to be held but asked for sex instead?","would you rather hear “i want you” than “i love you” tonight?"],["letting someone in","have you ever felt more exposed sharing a playlist than sharing a bed?","have you ever found holding hands in public more intimate than kissing in private?","have you ever missed sleeping beside someone more than having sex with them?","have you ever wanted to ask someone to stay but acted like you didn’t mind?","have you ever found it easier to take your clothes off than to say how you felt?","have you ever avoided intimacy because you were afraid of getting attached?","have you ever pulled away just as someone got to know you properly?","have you ever wanted reassurance after sex and felt too vulnerable to ask?","would you want to know the one thing a partner is afraid to ask you?","is there someone you’d trust with your body but not your feelings?"]];let pack=0
 </script>
 <script>
-let finalised,repeat,first;let mode,qs,index,people,pool,answers,historyRows,word,hint,points,solved,group,player,ballots,size=4,toast=false,scores,guess,round=0,locked=false
+let first;let mode,qs,index,answers,historyRows,word,hint,points,solved,group,player,ballots,size=4,toast=false,scores,guess,round=0,locked=false
 function view(title,right,body,buttons,action){
  let header=$('header')
  header.innerHTML='<button></button><span></span>'
@@ -207,12 +200,12 @@ function view(title,right,body,buttons,action){
  b.onclick=()=>{if(!locked)fn(b)};$('nav').append(b)}
  scene++
 }
-function home(){leaveRoom();
- locked=false;phase=0;goal=N;mode='';pool=people=answers=historyRows=ballots=null;round=0
- view('how to play',date,'<h1>dilemo.</h1>',[['play daily',()=>begin('daily')],['play together',menu],['after dark · 18+',dark,1]])
+function home(){clearTimeout(moveTimer);leaveRoom();
+ locked=false;phase=0;goal=N;mode='';answers=historyRows=ballots=null;round=0
+ view('how to play',date,'<h1>dilemo.</h1>'+(get(stamp)===null?'':'<p id=tomorrow>'+tomorrow()+'</p>'),[[get(stamp)===null?'play daily':progress()<10?'keep playing · '+progress()*10+'/100':'today’s results',daily],['play together',menu],['after dark · 18+',dark,1]])
  $('header button').onclick=rules
 }
-function rules(){view('dilemo.',date,'<h2>what connects today’s questions?</h2><p>answer privately or pass. the network shrinks to people who answered like you. the figures are simulated for this playtest.</p><p>after each pair, try to unscramble the hidden theme. solve it early for more points. your answers never affect your score.</p><p>answers stay in this tab. tap dilemo. to leave a round.</p>',[['play daily',()=>begin('daily')],['back',home,1]])}
+function rules(){view('dilemo.',date,'<h2>what connects today’s questions?</h2><p>answer privately or pass. your choices shape the network. after the daily ten, keep playing up to 100 questions.</p><p>after each pair, try to unscramble the hidden theme. solve it early for more points. your answers never affect your score.</p><p>your daily score and completed round count stay on this device. your answers disappear when you leave the round.</p>',[[get(stamp)===null?'play daily':progress()<10?'keep playing · '+progress()*10+'/100':'today’s results',daily],['back',home,1]])}
 function menu(){round=0;view('dilemo.','one phone','<h2>play together</h2><p>pass the phone between turns. play somewhere you’re comfortable sharing the result.</p>',[['duel',()=>setup('duel')],['couples',()=>setup('couples')],['party',()=>setup('party')],['back',home,1]])}
 function setup(m){
  let party=m==='party'
@@ -220,21 +213,60 @@ function setup(m){
  ['players · '+size,()=>{size=size===10?3:size+1;setup(m)}],['toast prompts · '+(toast?'on':'off'),()=>{toast=!toast;setup(m)}],['start',()=>begin(m)],['back',menu,1]]:[['start',()=>begin(m)],['back',menu,1]])
 }
 function begin(m){
- finalised=repeat=false;mode=m;group=['party','couples','duel'].includes(m);index=0;phase=0;goal=N;solved=false;points=0;scores=[0,0];historyRows=[];answers=[]
- let deck=sets[day%sets.length];word=deck[0];hint=deck[1];qs=(mode==='daily'?deck[2]:decks[m]).split('\n')
- let rnd=rand(day+360)
- let probs=qs.map(()=>.32+rnd()*.42)
- people=group?[]:Array.from({length:N},()=>probs.map(p=>+(rnd()<p)))
- pool=people
+ mode=m;group=['party','couples','duel'].includes(m);index=0;phase=0;goal=N;solved=false;points=0;scores=[0,0];historyRows=[];answers=[]
+ let deck=sets[day%sets.length];word=deck[0];hint=deck[1];qs=m==='after dark'?adult[pack].slice(1):(mode==='daily'?deck[2]:decks[m]).split('\n')
  if(group)handoff(0);else ask()
 }
 function handoff(n){
  player=n;if(!player)ballots=[]
  view('dilemo.',mode+' · '+(index+1)+'/10','<h2>player '+(n+1)+'</h2><p>take the phone. keep your answer to yourself.</p>',[['ready',ask]])
 }
+const stamp='dilemo.daily.'+day
+let temp={},startedAt=0,moveTimer
+function get(k){try{return localStorage.getItem(k)??temp[k]??null}catch{return temp[k]??null}}
+function put(k,v){temp[k]=String(v);try{localStorage.setItem(k,v)}catch{}}
+function progress(){return Math.max(1,Math.min(10,Math.floor(Number(get(stamp+'.rounds')))||1))}
+function tomorrow(){
+ let left=Math.ceil(((day+1)*86400000-Date.now())/1000)
+ if(left<=0)return 'today’s questions are ready'
+ return 'more questions tomorrow · '+[Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+setInterval(()=>{let el=$('#tomorrow');if(el)el.textContent=tomorrow()},1000)
+function shuffled(arr,seed){let rnd=rand(seed),out=arr.slice();for(let i=out.length-1;i;i--){let j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
+function extraDeck(d){
+ const base=sets.flatMap((s,i)=>(i-d%sets.length+sets.length)%sets.length<4?[]:s[2].split('\n'))
+ let text=shuffled(base,d*893).slice(0,63),mixed=[]
+ for(let j=0;j<27;j++){
+ let serial=d*27+j,bank=pairs[serial%4],z=Math.floor(serial/4)%561
+ let cycle=Math.floor(z/17),p=z%17,ids=shuffled(bank.slice(1),215+serial%4)
+ let a=p===0?33:(cycle+p)%33,b=(cycle+33-p)%33
+ mixed.push([bank[0],ids[a],ids[b]])
+ }
+ return Array.from({length:9},(_,i)=>[text[i*7],mixed[i*3],...text.slice(i*7+1,i*7+4),mixed[i*3+1],...text.slice(i*7+4,i*7+6),mixed[i*3+2],text[i*7+6]])
+}
+function daily(){
+ if(Date.now()>=(day+1)*86400000)return location.reload()
+ if(get(stamp)===null)begin('daily')
+ else{first=Number(get(stamp));mode='daily';historyRows=[];recap()}
+}
+function recap(){
+ let n=progress(),available=n<10,score=Number(get(stamp))
+ first=score
+ let slow=historyRows?.reduce((a,b,i)=>b.v!==null&&b.ms>a.ms?{ms:b.ms,i}:a,{ms:0})
+ let detail=mode==='daily'?'today’s word was '+sets[day%sets.length][0]+'.':slow?.ms?'you paused longest on question '+(slow.i+1)+' ('+(slow.ms/1000).toFixed(1)+'s).':'round complete.'
+ view('dilemo.',date,'<div class=row><span>'+n*10+' / 100 today</span><span>daily score · '+score+'</span></div><h2>'+(mode==='daily'?score+' / 100':n===10?'that’s all 100.':'round '+n+' complete.')+'</h2><p>'+detail+'</p><p id=tomorrow>'+tomorrow()+'</p>',[...(available?[['play again · next 10',bonus]]:[]),['share daily score',share,1],...(historyRows?.length?[['review answers',()=>review(0),1]]:[]),[available?'play tomorrow':'home',home,1]])
+}
+function bonus(){
+ if(Date.now()>=(day+1)*86400000)return location.reload()
+ round=progress();if(round>=10)return recap()
+ mode='extra';group=false;qs=extraDeck(day)[round-1];index=0;answers=[];historyRows=[];goal=N;phase=round;ask()
+}
+function choices(q){return Array.isArray(q)?q:[q,'yes','no']}
 function ask(){
- let lead=group?'player '+(player+1):fmt(pool.length)+(index?' still match':' people')
- view('dilemo.',mode+' · '+(index+1)+'/10','<div class=row><b>'+lead+'</b><small>'+(group?'private turn':'simulated')+'</small></div><h2>'+qs[index]+'</h2>',[['yes',()=>pick(1)],['no',()=>pick(0)],['pass',()=>pick(null),1]])
+ let [text,a,b]=choices(qs[index])
+ let label=group?'player '+(player+1):mode==='extra'?'question '+(round*10+index+1)+' of 100':mode==='daily'&&!solved?'find the link':mode==='daily'?points+' points':'private round'
+ view('dilemo.',mode==='after dark'?adult[pack][0]+' · '+(index+1)+'/10':(mode==='extra'?'round '+(round+1):mode)+' · '+(index+1)+'/10','<div class=row><span>'+label+'</span></div><h2>'+text+'</h2>',[[a,()=>pick(1)],[b,()=>pick(0)],['pass',()=>pick(null),1]])
+ startedAt=performance.now()
 }
 function pick(v){
  if(group){
@@ -242,15 +274,13 @@ function pick(v){
  if(mode==='duel'&&v!==null)return view('dilemo.','player '+(player+1),'<h2>did they pick the same answer?</h2>',[['same',()=>predict(true)],['different',()=>predict(false)]])
  return passPhone()
  }
- answers.push(v);let before=pool.length
- if(v!==null)pool=pool.filter(p=>p[index]===v)
- goal=pool.length;phase+=v===null?0:v?1.4:-1.4
- let pct=Math.round(100*people.filter(p=>p[index]===v).length/N)
- historyRows.push({v,pct,n:goal})
- let msg=v===null?'passed':pct+'% also said '+(v?'yes':'no')
- view('dilemo.','simulated · '+(index+1)+'/10','<h2>'+msg+'</h2><p>'+fmt(goal)+' of '+fmt(before)+' still match your answers.</p>',[[nextLabel(),advance]])
+ answers.push(v)
+ goal=N*Math.pow(.5,index+1);phase+=v===null?.3:v?1.4:-1.4
+ historyRows.push({v,ms:performance.now()-startedAt})
+ locked=true
+ $('nav').children[v===null?2:1-v].classList.add('chosen')
+ moveTimer=setTimeout(()=>{locked=false;advance()},reduce?40:240)
 }
-function nextLabel(){return mode==='daily'&&!solved&&index%2===1?'try the hidden word':index===9?'see results':'next question'}
 function advance(){index++;if(mode==='daily'&&!solved&&index%2===0)return puzzle();if(index===10)result();else ask()}
 function puzzle(){
  let r=rand(day*81),chars=word.split('')
@@ -279,24 +309,19 @@ function groupReveal(){
  view('dilemo.',mode+' · '+(index+1)+'/10','<h2>'+line+'</h2><p>'+qs[index]+'</p><p>'+note+'</p>',[[index===9?'finish':'next question',()=>{index++;if(index===10)result();else handoff(0)}]])
 }
 function result(){
- let n=answers.filter(v=>v!==null).length,valid=historyRows.filter(r=>r.valid),agreed=valid.filter(r=>r.same).length
- let practice=false
- if(mode==='daily'){
- try{let key='dilemo.daily.'+day
- if(localStorage.getItem(key)===null)localStorage.setItem(key,points)
- else if(!finalised)practice=true
- first=Number(localStorage.getItem(key))
- }catch{first=points}
- if(!finalised)repeat=practice
- finalised=true
- }
- let title=mode==='duel'?scores.join(' : '):mode==='couples'?agreed+' / '+valid.length+' in common':mode==='party'?agreed+' unanimous rounds':mode==='daily'?points+' / 100':fmt(goal)+' matches'
- let detail=group?(mode==='duel'?'correct guesses · player 1 / player 2':valid.length+' rounds without a pass'):(mode==='daily'?'today’s word was '+word+'. ':'')+(n?fmt(goal)+' of 16,384 simulated people matched all '+n+' of your answers.':'you passed on all ten.')
- view('dilemo.',date,'<h2>'+title+'</h2><p>'+(mode==='daily'&&repeat?'practice · first score '+first+'/100. ':'')+detail+'</p>',[...(mode==='daily'?[[repeat?'share first score':'share score',share]]:[]),...(!group?[['review privately',()=>review(0),1]]:[]),['home',home,1]])
+ if(mode==='daily'){if(get(stamp)===null)put(stamp,points);return recap()}
+ if(mode==='extra'){put(stamp+'.rounds',Math.max(round+1,progress()));return recap()}
+ let valid=historyRows.filter(r=>r.valid),agreed=valid.filter(r=>r.same).length
+ let title=mode==='duel'?scores.join(' : '):mode==='couples'?agreed+' / '+valid.length+' in common':mode==='party'?agreed+' unanimous rounds':'after dark'
+ let detail=group?(mode==='duel'?'correct guesses · player 1 / player 2':valid.length+' rounds without a pass'):answers.filter(v=>v!==null).length+' answered privately.'
+ view('dilemo.',date,'<h2>'+title+'</h2><p>'+detail+'</p>',[...(!group?[...(pack<9?[['next 10 · '+adult[pack+1][0],()=>{pack++;begin('after dark')}]]:[]),['review privately',()=>review(0),1]]:[]),['home',home,1]])
 }
-function review(i){let r=historyRows[i];view('dilemo.',(i+1)+'/10 · simulated','<h2>'+qs[i]+'</h2><p>'+(r.v===null?'passed':r.pct+'% also said '+(r.v?'yes':'no'))+'</p>',[['next',()=>review((i+1)%10)],['back to results',result,1]])}
+function review(i){
+ let r=historyRows[i],q=choices(qs[i])
+ view('dilemo.',(i+1)+'/10','<h2>'+q[0]+'</h2><p>'+(r.v===null?'passed':q[r.v?1:2])+'</p>',[['next',()=>review((i+1)%10)],['back to results',result,1]])
+}
 async function share(b){
- let text='dilemo. '+date+'\n'+first+'/100 · '+(first?'solved after '+((120-first)/10)+' questions':'word unsolved')+'\nhave you done dilemo today?'
+ let text='dilemo. '+date+'\n'+first+'/100 · '+(first?'solved after '+((120-first)/10)+' questions':'word unsolved')+'\nhave you done dilemo today?\nhttps://rssmck.github.io/dilemo/'
  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);b.textContent='copied'}}catch(e){if(e.name!=='AbortError')prompt('copy your score',text)}
 }
 </script><script src="peerjs.min.js"></script><script>
@@ -306,9 +331,9 @@ function leaveRoom(){
  if(r){clearTimeout(r.timer);r.votes.clear();r.peer.destroy()}
  if(location.hash.startsWith('#room='))history.replaceState(null,'',location.pathname+location.search)
 }
-function dark(){view('dilemo.','18+','<h2>after dark</h2><p>ten questions about attraction and desire. solo comparisons are simulated.</p>',[['i’m 18+ · play solo',()=>begin('after dark')],['start a room',()=>consent()],['back',home,1]])}
+function dark(){view('dilemo.','18+','<h2>after dark</h2><p>100 questions in ten rounds. includes sex, fantasy, self-pleasure and boundaries. pass at any time.</p>',[['i’m 18+ · play solo',()=>{pack=0;begin('after dark')}],['start a room',()=>consent()],['back',home,1]])}
 function consent(id){
- view('dilemo.','after dark · 18+','<h2>'+(id?'join a room':'start a room')+'</h2><p>only unanimous answers appear. a pass hides the result. with two players, you may be able to infer the other answer.</p><p>play with people you trust. votes go to the host’s browser. the connection can expose your ip address to peers and the connection service.</p>',[['i’m 18+ · '+(id?'join':'create link'),()=>connectRoom(id)],['cancel',home,1]])
+ view('dilemo.','after dark · 18+','<h2>'+(id?'join a room':'start a room')+'</h2><p>sex, fantasy and intimacy. only unanimous answers appear. a pass hides the result. with two players you might infer the other answer.</p><p>play with people you trust. votes go to the host’s browser. the connection can expose your ip address to peers and the connection service.</p>',[['i’m 18+ · '+(id?'join':'create link'),()=>connectRoom(id)],['cancel',home,1]])
 }
 function failRoom(msg){
  leaveRoom();view('dilemo.','after dark','<h2>room closed</h2><p>'+msg+'</p>',[['back',home]])
@@ -367,18 +392,18 @@ function vote(key,v){
 }
 function receive(d){
  let r=room;if(!r||!d)return
- let label='after dark · '+(r.i+1)+'/10'
+ let label='round '+(1+Math.floor(r.i/10))+' · '+(r.i%10+1)+'/10'
  if(d.type==='closed')return failRoom('that room is full or has already started.')
  if(d.type==='lobby'&&Number.isInteger(d.count)&&d.count>=1&&d.count<=10){
  r.count=d.count;r.state='lobby'
  view('dilemo.','after dark · 18+','<h2>'+d.count+' in the room</h2><p>'+(r.host?'invite up to nine friends. keep this tab open. the room locks when you start.':'waiting for the host to start. keep this tab open.')+'</p>',r.host?[['invite friends',invite],...(r.count>1?[['start game',askGroup]]:[]),['close room',home,1]]:[['leave',home,1]])
- }else if(d.type==='q'&&d.i===r.i+1&&d.i<10){
+ }else if(d.type==='q'&&d.i===r.i+1&&d.i<100){
  r.state='q';r.i=d.i;r.voted=false;goal=N;phase++
- view('dilemo.','after dark · '+(r.i+1)+'/10','<h2>'+decks['after dark'].split('\n')[r.i]+'</h2>',[['yes',()=>submitVote(1)],['no',()=>submitVote(0)],['pass',()=>submitVote(2),1]])
+ view('dilemo.',adult[Math.floor(r.i/10)][0]+' · '+(r.i%10+1)+'/10','<h2>'+adult[Math.floor(r.i/10)][r.i%10+1]+'</h2>',[['yes',()=>submitVote(1)],['no',()=>submitVote(0)],['pass',()=>submitVote(2),1]])
  }else if(d.type==='result'&&r.state==='q'&&[0,1,2].includes(d.result)){
- let done=r.i===9;r.state=done?'done':'result';if(d.result!==2)r.matches++
+ let done=r.i===99,pause=r.i%10===9;r.state=done?'done':'result';if(d.result!==2)r.matches++
  goal=d.result===2?N:40;phase++
- view('dilemo.',label,'<h2>'+['everyone said no','everyone said yes','answer hidden'][d.result]+'</h2><p>'+(done?r.matches+' unanimous answers out of 10.':d.result===2?'someone passed or you chose differently.':'you all chose the same answer.')+'</p>',done?[['finish',home]]:r.host?[['next question',askGroup]]:[])
+ view('dilemo.',label,'<h2>'+['everyone said no','everyone said yes','answer hidden'][d.result]+'</h2><p>'+(pause?r.matches+' unanimous answers out of '+(r.i+1)+'.':d.result===2?'someone passed or you chose differently.':'you all chose the same answer.')+'</p>',done?[['finish',home]]:r.host?[[pause?'next 10 · '+adult[Math.floor(r.i/10)+1][0]:'next question',askGroup],...(pause?[['finish',home,1]]:[])]:pause?[['leave room',home,1]]:[])
  }
 }
 function launch(){let id=location.hash.match(/^#room=([a-zA-Z0-9_-]{12,90})$/);if(id)consent(id[1]);else home()}
