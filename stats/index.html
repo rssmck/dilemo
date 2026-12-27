@@ -1,0 +1,16 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex><title>dilemo. stats</title>
+<style>body{margin:0;background:#b5a3c2;color:#20182a;font:16px Arial,Helvetica,sans-serif;letter-spacing:-.03em;padding:24px 6%;max-width:640px}h1{font-size:44px;letter-spacing:-.07em;margin:0 0 18px}h2{font-size:26px;letter-spacing:-.05em;margin:28px 0 6px}p{margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:8px}td{padding:7px 0;border-top:1px solid #20182a33;vertical-align:top}td:last-child{text-align:right;font-variant-numeric:tabular-nums}.dim{opacity:.55}</style>
+<h1>dilemo.</h1><div id=out>loading</div>
+<script>
+addEventListener('hashchange',()=>location.reload())
+const k=new URLSearchParams(location.hash.slice(1)).get('k'),out=document.getElementById('out'),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+fetch('/api/stats?k='+encodeURIComponent(k||'')).then(r=>r.json()).then(j=>{
+ if(!j.days){out.textContent='no access';return}
+ let all=j.days.flatMap(d=>d.plays),phones=new Set(all.map(p=>p.dev).filter(Boolean))
+ let html='<p>'+all.length+' games in the last 14 days, from '+phones.size+' phones</p>'
+ for(let d of j.days){if(!d.plays.length)continue
+  let date=new Date(d.day*86400000).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}),ph=new Set(d.plays.map(p=>p.dev).filter(Boolean)).size
+  html+='<h2>'+date+'</h2><p class=dim>'+d.plays.length+' games, '+ph+' phones</p><table>'+d.plays.map(p=>'<tr><td>'+(p.name?esc(p.name):'<span class=dim>no name</span>')+'</td><td>'+esc(p.mode)+'</td><td>'+(p.n===null?'':p.n)+'</td><td>'+new Date(p.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'</td></tr>').join('')+'</table>'}
+ out.innerHTML=html
+}).catch(()=>out.textContent='couldn’t load')
+</script></html>

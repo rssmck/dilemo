@@ -132,7 +132,7 @@ function startClock(m,p){
  clock={left:BANK,at:performance.now(),paused:false};ask();requestAnimationFrame(tick)
 }
 function soloEnd(){
- let key='dilemo.best.'+mode,best=Number(get(key))||0,name=mode==='dark'?'after dark':'ridiculous',m=mode;if(index>best)put(key,index)
+ let key='dilemo.best.'+mode,best=Number(get(key))||0,name=mode==='dark'?'after dark':'ridiculous',m=mode;if(index>best)put(key,index);track(name,index)
  card={big:index,line:oneIn(odds),text:'dilemo. '+name+'\n'+index+' answered on instinct. '+oneIn(odds)+' answered like me.\nhttps://dilemo.netlify.app/'}
  wrapped([index,'answered','only '+oneIn(odds)+' answered like you',index>best&&best?'a new best':'your best is '+Math.max(best,index)],[['share',share],['go again',()=>startClock(m)],['play something new',home,1]])
 }
@@ -192,8 +192,9 @@ function record(){
   let st=JSON.parse(get('dilemo.streak')||'null')||{last:-1,n:0};st.n=st.last===day-1?st.n+1:st.last===day?st.n:1;st.last=day;put('dilemo.streak',JSON.stringify(st))
   fetch('/api/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({day,n:count})}).then(r=>r.json()).then(j=>{if(Number.isInteger(j.beat)){put(stamp+'.beat',j.beat);let el=$('#beat');if(el)el.textContent=beatLine(j.beat)}}).catch(()=>{})
  }
- let best=Number(get('dilemo.best'))||0;if(count>best)put('dilemo.best',count)
+ let best=Number(get('dilemo.best'))||0;if(count>best)put('dilemo.best',count);track(round?'daily, again':'daily',count)
 }
+function track(mode,n){let dev=get('dilemo.dev');if(!dev){dev=Math.random().toString(36).slice(2,12);put('dilemo.dev',dev)}fetch('/api/stats',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:myName(),mode,n,dev})}).catch(()=>{})}
 const beatLine=b=>'you beat '+b+'% of everyone today'
 function recap(){
  let n=progress(),r=JSON.parse(get(stamp+'.score.'+round)||'null')||{count:Number(get(stamp))||0,odds:1,answers:[]}
@@ -296,7 +297,7 @@ async function connectRoom(id,name='',m,p){
   if(!valid())return
   if(j.closed){r.gone=true;return failRoom('that room is full or has already started.')}
   if(!j.pid)throw 0
-  r.id=j.id;r.pid=j.pid;r.url=location.origin+'/join/'+({'after dark':'after-dark','with someone':'after-dark',wild:'ridiculous'}[r.mode||m]||r.mode||m||'party')+'/#room='+j.id
+  r.id=j.id;r.pid=j.pid;track((host?'started ':'joined ')+(m||'a room'),null);r.url=location.origin+'/join/'+({'after dark':'after-dark','with someone':'after-dark',wild:'ridiculous'}[r.mode||m]||r.mode||m||'party')+'/#room='+j.id
   poll()
  }catch{if(valid()){r.gone=true;failRoom('couldn’t reach the room. check your connection and try again.')}}
 }
