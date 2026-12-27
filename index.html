@@ -18,7 +18,7 @@ nav button.sub{font-size:16px;min-height:clamp(42px,6dvh,58px)}
 small{font-size:13px;letter-spacing:-.01em}em{font-style:normal;font-size:clamp(35px,8dvh,70px);letter-spacing:-.075em;display:block;margin-top:clamp(10px,2.4dvh,22px);line-height:1}
 .bar,.marks{display:flex;justify-content:space-between;gap:6px;margin-top:16px}.bar b{font-weight:400}.track{height:3px;margin-top:14px;background:#21172c20}.track i,.marks i{display:block;height:100%;background:#21172c}.marks i{height:6px;flex:1}.marks .miss{opacity:.14}.marks .tie{opacity:.5}.shared{font-size:15px;line-height:1.4}.shared b{display:inline-block;margin-right:12px}nav button:focus-visible{outline:2px solid}
 @media(max-height:680px){h2{font-size:26px}p{font-size:14px;margin-top:8px}nav{margin-top:14px}nav button{min-height:45px}.row{margin-bottom:8px}section{padding-bottom:12px}}
-nav button.chosen{background:#21172c;color:var(--sky)}nav button{padding:5px 0}#tomorrow{font-size:14px;}#nick{width:100%;font:inherit;font-size:20px;background:transparent;border:0;border-bottom:1px solid;border-radius:0;padding:10px 0;margin-top:14px;color:inherit;letter-spacing:inherit;outline:none}#nick::placeholder,#say::placeholder{color:inherit;opacity:.5}#say{width:100%;font:inherit;font-size:20px;background:transparent;border:0;border-bottom:1px solid;border-radius:0;padding:10px 0;margin-top:14px;color:inherit;letter-spacing:inherit;outline:none}.shared+.shared{margin-top:8px}.recall{font-size:14px;line-height:1.3;opacity:.78;margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#tomorrow{font-variant-numeric:tabular-nums} </style>
+nav button.chosen{background:#21172c;color:var(--sky)}nav button{padding:5px 0}#tomorrow{font-size:14px;}#nick{width:100%;font:inherit;font-size:20px;background:transparent;border:0;border-bottom:1px solid;border-radius:0;padding:10px 0;margin-top:14px;color:inherit;letter-spacing:inherit;outline:none}#nick::placeholder,#say::placeholder{color:inherit;opacity:.5}#say{width:100%;font:inherit;font-size:20px;background:transparent;border:0;border-bottom:1px solid;border-radius:0;padding:10px 0;margin-top:14px;color:inherit;letter-spacing:inherit;outline:none}.shared+.shared{margin-top:8px}.clock{height:4px;background:#21172c22;margin:6px 0 16px}.clock i{display:block;height:100%;background:#21172c;transition:background .3s}.clock i.low{background:#9c2f3c}#secs{font-size:22px;font-variant-numeric:tabular-nums}.recall{font-size:14px;line-height:1.3;opacity:.78;margin-top:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#tomorrow{font-variant-numeric:tabular-nums} </style>
 <main><header></header><figure><canvas></canvas></figure><section><div id=content aria-live=polite></div><nav></nav></section></main>
 <script>
 const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),N=16384,fmt=n=>n.toLocaleString('en-GB')
@@ -72,7 +72,7 @@ function view(title,right,body,buttons,action){
 }
 function home(){watching=false;sky.reset();clearTimeout(moveTimer);leaveRoom();
  locked=false;phase=0;goal=N;mode='';qs=null;answers=historyRows=ballots=null;round=0
- view('how to play',date,'<h1>dilemo.</h1>'+(get(stamp)===null?'':'<p id=tomorrow>'+tomorrow()+'</p>'),[[get(stamp)===null?'play daily':'today · '+oneIn(Number(get(stamp))||1),daily],['play together',menu],['after dark',dark,1]])
+ view('how to play',date,'<h1>dilemo.</h1>'+(get(stamp)===null?'':'<p id=tomorrow>'+tomorrow()+'</p>'),[[get(stamp)===null?'play daily':'today · '+(Number(get(stamp))||0)+' answered',daily],['play together',menu],['after dark',dark,1]])
  $('header button').onclick=rules
 }
 
@@ -95,22 +95,38 @@ function tomorrow(){
 setInterval(()=>{let el=$('#tomorrow');if(el)el.textContent=tomorrow()},1000)
 function shuffled(arr,seed){let rnd=rand(seed),out=arr.slice();for(let i=out.length-1;i;i--){let j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
 function rules(){
- view('dilemo.',date,'<h2>ten questions a day. answer honestly.</h2><p>every answer shows how many people are with you, and how rare you’re getting.</p>',[[get(stamp)===null?'play daily':'today',daily],['back',home,1]])
+ view('dilemo.',date,'<h2>answer on instinct.</h2><p>you start with 20 seconds. every answer buys you 4 more. everyone gets the same questions, so see how far you get.</p>',[[get(stamp)===null?'play daily':'today',daily],['back',home,1]])
 }
 function daily(){
  if(Date.now()>=(day+1)*86400000)return location.reload()
  if(get(stamp)!==null){mode='daily';historyRows=[];round=0;return recap()}
- view('dilemo.',date,'<h2>ten questions. nobody’s watching.</h2>',[['start',()=>askName(()=>startSet(0))],['back',home,1]])
+ view('dilemo.',date,'<h2>20 seconds. every answer buys you 4 more.</h2><p>don’t think. answer.</p>',[['start',()=>askName(()=>startSet(0))],['back',home,1]])
 }
 const dailyBank=[["money", ["your friend pays you back £20 too much. it’s been a week and they haven’t noticed. do you say something?", "you could see what everyone you know earns, but they’d all see yours. do you look?", "you find a wallet with £300 in it and an address. it’s a mansion. do you hand back all of it?", "your best friend asks to borrow £2,000. you have it. you know you’ll never see it again. do you lend it?", "you’re offered £50,000. it comes from someone you hate, and you can never tell anyone. do you take it?", "your parents could have paid off your student loan and chose not to. does that change how you see them?", "a friend earns double what you do and still splits every bill down the middle. do you say something?", "a friend’s business is failing and they ask you to invest. you think it’s a terrible idea. do you put money in?", "you’ve bought every round tonight. they say “i’ll get the next one” and never do. do you bring it up?", "you could double your salary working for a company you think is evil. do you take it?", "there’s something you’ve spent money on that nobody knows about. was it more than £500?", "you’re charged for one coffee instead of four. do you point it out?", "your sister gets more in the will because she “needed it more”. do you say it’s fine and mean it?", "you’ve lied about money to someone close to you this month. is that true?", "a rich friend always pays. would you be annoyed if they stopped?"], "333243322322233"], ["work", ["you find the redundancy list on the printer. your work best friend is on it. you’re not. do you tell them?", "your boss takes credit for your idea in front of everyone. do you say something there and then?", "you could read your manager’s emails without them ever knowing. do you?", "a colleague you can’t stand is about to be sacked for something you did. do you own up?", "you’re offered your friend’s job. they don’t know yet that they’re being let go. do you take it?", "you’ve done less than an hour of real work today. is that a normal day for you?", "the new starter is obviously better than you. do you still help them?", "you could quit tomorrow with six months’ pay in the bank. do you?", "at the christmas do you see a married colleague’s hand on someone’s leg. do you tell anyone?", "you’re asked for a reference for someone you know is lazy. do you lie for them?", "you’ve said something about your boss that would get you sacked if they saw it. did you write it down?", "your manager cries in front of you and asks you to keep it quiet. do you tell anyone?", "you could swap your job for one you’d love, on half the money. do you?", "you get the credit and the bonus for a colleague’s work by mistake. do you correct it?", "you’re secretly applying for your boss’s job. they ask you to help them prepare for their review. do you?"], "323333442432223"], ["friends", ["your best friend’s partner makes a pass at you. they’re about to get engaged. do you tell your friend?", "your friends have a group chat without you, and you can see it. do you read it?", "your friend’s new business is awful and they ask for honest feedback. do you give it?", "your oldest friend has changed and you don’t like who they are now. would you let it fade out?", "a friend tells you a secret you already heard from someone else yesterday. do you admit you knew?", "your friend is about to move in with someone you know steals. do you tell them?", "your best friend gets the life you wanted. are you genuinely happy for them?", "the friend who owes you £400 just posted from a beach in greece. do you message them?", "your friend’s getting married tomorrow to someone you know is cheating. do you tell them tonight?", "you could hear exactly what your friends say about you after you leave. do you listen?", "two friends fall out and you secretly agree with the one you like less. do you say so?", "you’ve told a friend something you’d pay to take back. was it about someone else?", "your friend asks if their new haircut was a mistake. it was, and they’re a bridesmaid tomorrow. do you tell them?", "you could keep only three of your friends. do you already know which three?", "a friend you’ve outgrown asks why you never see them any more. do you tell them the real reason?"], "443423333423341"], ["family", ["your mum tells you something serious about your dad and asks you to keep it quiet. do you?", "you find out you were an accident. would it change anything?", "you could read every message your parents have ever sent about you. do you?", "your parents ask you to look after them when they’re old. you’d have to move home. do you say yes?", "everyone knows your sibling is the favourite. would you ever say it out loud?", "a DNA test shows you have a half brother nobody told you about. do you contact him?", "your dad’s new partner is younger than you. do you go to the wedding?", "your family has a group chat without you in it. do you ask why?", "there’s something your family has never found out about you. would it change how they see you?", "a family member asks to borrow money. they never paid back the last lot. do you lend it?", "you’re left out of the will and your sibling gets everything. do you fight it?", "you overhear your parents say they’d have done things differently if it wasn’t for you. do you bring it up?", "your grandad says something racist at christmas dinner. do you call it out at the table?", "you’re only nice to one relative because of what they might leave you. is that true?", "your parent is ill and part of you is relieved you live far away. is that true?"], "324324433332323"], ["temptation", ["you could have your best friend’s life, and they’d get yours. do you swap?", "you’re offered a year off, fully paid, but you can never tell anyone where you went. do you go?", "there’s a birthday cake at work with someone else’s name on it. nobody’s watching. do you take a slice?", "you’re handed the answers to a test everyone else has to sit properly. do you look?", "you get a free upgrade to first class, but your friend stays in economy. do you take it?", "you could leave everything and start again in a country where nobody knows you. do you?", "a friend leaves their expensive perfume at yours. do you use it before you give it back?", "you can have one thing that belongs to someone you know. do you already know what?", "you could skip the next five years and know it all works out. do you?", "you’ve told everyone you’re off sugar. there’s one brownie left and you’re alone. do you eat it?", "a stranger offers you £5,000 to shave your head live on camera. do you?", "you could know what everyone’s got you for your birthday before you open it. do you want to?", "you’re offered £10,000 or a year of eating anything with no effect on your body. do you take the food?", "you’re told the best thing that will ever happen to you has to stay secret forever. do you still want it?", "there’s something you’ve wanted for years and never asked for. could you have it if you asked?"], "244332442432333"], ["lies", ["your friend asks if you like their new tattoo. it’s on their neck and you hate it. do you lie?", "a lie you told years ago is about to come out. you could get ahead of it. do you?", "you’re asked your salary in a room full of friends. do you say the real number?", "you’re asked to lie in court for your best friend. it’s a speeding fine. do you?", "there’s a lie everyone in your life believes. would you ever admit it?", "a kid asks if their drawing is good. it’s terrible. do you say it’s amazing?", "your mum’s cooked the same awful meal for thirty years. would you ever tell her?", "you’d get £20,000 for not lying once for a whole year. do you think you’d make it?", "your friend’s partner asks if they’re seeing someone else. you know they are. do you lie?", "you lied on your CV, got the job, and you’re good at it. would you ever own up?", "you said you loved a gift and now they’ve bought you another one. do you keep pretending?", "when people ask why you left your last job, is the real answer different from the one you give?", "someone got in trouble for something you did this year. is that true?", "would your closest friends call you honest?", "you could take a test that shows everyone when you’re lying. do you take it?"], "433225122153241"], ["phones", ["your flatmate leaves their phone unlocked on the sofa and goes for a shower. do you look?", "you could see everyone who’s ever looked at your profile. do you want to?", "someone sends you a screenshot of a group chat slagging you off. do you let the group know you’ve seen it?", "your search history goes public tomorrow. would you lose a friend?", "you send a message about someone to that person by mistake. do you say it was a joke?", "there’s one photo of you that you’d wipe off the internet if you could. is it still up?", "you could read everything your best friend has ever said about you in messages. do you?", "someone you fell out with has a photo of you you’d hate anyone to see. do you trust them with it?", "you find a friend’s secret account and it’s posting about you. do you confront them?", "you could see your screen time for the whole year as one number. would it scare you?", "your mum follows you on everything. would you post differently if she didn’t?", "someone you’ve never met has been messaging you for months. you look forward to it. do you meet them?", "you notice your best friend has muted your stories. do you say anything?", "there’s a message you never sent still sitting in your drafts. would it change things if they read it?", "you’re offered £500 to go a week without your phone. do you take it?"], "343344433443333"], ["strangers", ["a stranger drops a £50 note and nobody else saw. do you run after them?", "a man is shouting at his girlfriend in the street. do you step in?", "the person next to you on the train is reading your messages. do you say something?", "you get change for a £50 when you paid with a £20. do you give it back?", "you see someone shoplifting baby formula. do you tell security?", "a stranger at the bar buys you a drink. you’re not interested. do you drink it?", "a baby has screamed for two hours on your flight. do you say something to the parents?", "a stranger tells you their whole life story on a train. do you tell them something real back?", "you dent a car in a car park and nobody saw. do you leave a note?", "you’re the only one who sees an old man fall over. you’re late. do you stop?", "a busker is awful but trying really hard. do you give them money?", "a stranger says something cruel about your body as you walk past. do you turn round?", "someone’s being racist on the bus and nobody’s doing anything. do you?", "you find a phone with no passcode. do you look through it before handing it in?", "you’ve done something in public this year that would have gone viral if anyone had filmed it. is that true?"], "333314133432332"], ["vanity", ["you could be a ten out of ten but lose ten IQ points. do you take it?", "a friend posts a photo where they look great and you look awful. do you ask them to take it down?", "you overhear someone call you “nice looking, but…”. do you need to know what came after?", "you could know exactly how attractive strangers find you, out of ten. do you want the number?", "your best friend suddenly gets much better looking than you. would it make you insecure?", "a photo of you goes viral for how bad you look. do you laugh along?", "you’d be more successful if you were better looking. is that true?", "you could look 25 for the rest of your life, but never see your reflection again. do you take it?", "a friend kindly says you’ve put on weight. would it stay with you for weeks?", "you’re the least attractive person at the table. would you notice?", "you could be famous for something embarrassing, or never famous at all. do you take the fame?", "you deserve more than your life has given you. is that true?", "there’s one thing you’d change about your body if it was free and painless. would people guess it?", "you’re secretly sure you’re the funniest in your group. is that true?", "you’d rather be envied than liked. is that true?"], "345333324424332"], ["dark thoughts", ["you could make one person disappear and nobody would know it was you. is there a name in your head right now?", "the person who bullied you at school is seriously ill. do you feel sorry for them?", "you get £1 million, but a stranger somewhere dies. do you press the button?", "you could read the mind of the person you love most for one day. do you?", "you could find out the date you’ll die. do you want it?", "someone you can’t stand collapses in front of you. you know CPR. do you do it?", "someone who wronged you is having the worst year of their life. does part of you enjoy it?", "you could get away with one crime. do you already know which one?", "someone you love is dying and asks you to help them go. it’s illegal. do you?", "you could hear what everyone really thinks of you. do you want to?", "you’ve imagined someone close to you dying and felt something like relief. is that true?", "your child grows up to be a horrible person. could you still love them?", "you could erase one person from your past completely, memories and all. is there someone?", "a friend confesses that someone innocent went to prison for what they did. do you go to the police?", "there’s a thought you’ve had that you’d never say out loud. is it about someone you know?"], "331324433324433"]]
 function questionSet(d,n){
  // one from every category, so no day is all about one thing
  return shuffled(dailyBank.map(([cat,list,bands],k)=>{let order=shuffled(list.map((q,i)=>i),k*31+7);if(k===(d+n)%dailyBank.length){let f=order.filter(i=>follows[list[i]]);if(f.length)order=f}else order=order.filter(i=>!follows[list[i]]);let i=order[(d+n*4)%order.length];return [cat,list[i],+bands[i]]}),d*153+529)
 }
+// the run: everyone gets today's questions in the same order, so scores mean something
+const BANK=20000,GAIN=4000,CAP=30000
+let clock=null,lastLine='',typedDone=false
+function runQuestions(n){return shuffled(dailyBank.flatMap(([cat,list,bands])=>list.map((q,i)=>[cat,q,+bands[i]])),day*977+n*131)}
 function startSet(n){
  if(Date.now()>=(day+1)*86400000)return location.reload()
- sky.reset();round=n;mode=n?'extra':'daily';group=false;qs=questionSet(day,n);index=0;answers=[];historyRows=[];points=0;wins=0;marks=[];odds=1;phase=n;goal=N;ask()
+ sky.reset();round=n;mode=n?'extra':'daily';group=false;qs=runQuestions(n);index=0;answers=[];historyRows=[];points=0;wins=0;marks=[];odds=1;lastLine='';typedDone=false;phase=n;goal=N
+ clock={left:BANK,at:performance.now(),paused:false};ask();requestAnimationFrame(tick)
 }
+function tick(){
+ if(!clock||!soloGame())return
+ let now=performance.now();if(!clock.paused)clock.left-=now-clock.at;clock.at=now
+ let bar=$('#clock'),secs=$('#secs')
+ if(bar){bar.style.width=Math.max(0,clock.left/CAP*100)+'%';bar.classList.toggle('low',clock.left<5000)}
+ if(secs)secs.textContent=Math.max(0,clock.left/1000).toFixed(1)
+ if(clock.left<=0){clock=null;locked=false;watching=false;return timeUp()}
+ requestAnimationFrame(tick)
+}
+document.addEventListener('visibilitychange',()=>{if(clock&&!document.hidden)clock.at=performance.now()})
+function timeUp(){record();recap()}
 let marks=[],wins=0,pausedAt=null,watching=false
 document.addEventListener('visibilitychange',()=>{
  if(!watching)return
@@ -132,21 +148,14 @@ async function said(q,text){
  return []
 }
 function typed(q,go){
- view('dilemo.',(index+1)+'/10','<h2>'+esc(follows[q])+'</h2><p class=recall>'+esc(q)+'</p>',[['send',async b=>{let t=$('#say').value.replace(/\s+/g,' ').trim().slice(0,120);if(t.length<2)return $('#say').focus();b.textContent='…';locked=true;let real=await said(q,t);locked=false;feed(q,t,real,go)}],['skip',go,1]])
+ view('dilemo.','paused','<h2>'+esc(follows[q])+'</h2><p class=recall>'+esc(q)+'</p>',[['send',async b=>{let t=$('#say').value.replace(/\s+/g,' ').trim().slice(0,120);if(t.length<2)return $('#say').focus();b.textContent='…';locked=true;let real=await said(q,t);locked=false;feed(q,t,real,go)}],['skip',go,1]])
  let say=document.createElement('input');say.id='nick';say.maxLength=120;say.autocomplete='off';say.placeholder='type it';say.id='say';$('#content').append(say);setTimeout(()=>say.focus(),50)
 }
 function feed(q,mine,real,go){
  let others=shuffled([...new Set(real.concat(seeded[q]||[]))].filter(a=>a!==mine.toLowerCase()),Date.now()%1e9).slice(0,7)
- view('dilemo.',(index+1)+'/10','<h2>'+esc(follows[q])+'</h2><p class=shared><b>you</b>'+esc(mine.toLowerCase())+'</p>'+others.map(a=>'<p class=shared>'+esc(a)+'</p>').join(''),[['next',go]])
+ view('dilemo.','paused','<h2>'+esc(follows[q])+'</h2><p class=shared><b>you</b>'+esc(mine.toLowerCase())+'</p>'+others.map(a=>'<p class=shared>'+esc(a)+'</p>').join(''),[['next',go]])
 }
 const oneIn=x=>'1 in '+fmt(Math.max(1,Math.round(x)))
-function reveal(v){
- let pct=crowd(qs[index]),mine=v?pct:100-pct,before=odds
- odds*=100/Math.max(1,mine);marks.push(mine<50?'hit':'miss')
- view('dilemo.',(index+1)+'/10','<h2>'+mine+'% said '+(v?'yes':'no')+'</h2><div class=track><i style="width:'+mine+'%"></i></div><em id=odds>'+oneIn(before)+'</em><p>'+(index?'answered these '+(index+1)+' the same as you.':'said the same as you.')+'</p>',[[index===9?'see where you ended up':'next',()=>{index++;if(index===10){record();result()}else ask()}]])
- // the number climbs in front of you
- let el=$('#odds'),t0=performance.now(),run=t=>{let u=Math.min(1,(t-t0)/(reduce?1:900)),e=1-Math.pow(1-u,3);if(!el.isConnected)return;el.textContent=oneIn(before*Math.pow(odds/before,e));if(u<1)requestAnimationFrame(run)};requestAnimationFrame(run)
-}
 const myName=()=>clean(get('dilemo.name')||'').toLowerCase()
 function personal(q,i){let n=myName();return n&&i%3===1?n+', '+q:q}
 function askName(then){
@@ -155,40 +164,60 @@ function askName(then){
  let nick=document.createElement('input');nick.id='nick';nick.maxLength=16;nick.placeholder='first name, nickname, anything';nick.autocomplete='off';nick.value=get('dilemo.name')||'';$('#content').append(nick)
 }
 function ask(){
- let head=mode==='after dark'?adult[pack][0]:mode==='extra'?'round '+(round+1):mode
- let label=soloGame()?'question '+(index+1)+' of 10':'private round'
- view('dilemo.',(index+1)+'/10'+(soloGame()?(index?' · '+oneIn(odds):''):' · '+head),'<h2>'+esc(personal(soloGame()?qs[index][1]:qs[index],index))+'</h2>',[['yes',()=>pick(1)],['no',()=>pick(0)]])
- startedAt=performance.now();pausedAt=null;watching=soloGame()
+ if(soloGame()){
+  if(index>=qs.length)return timeUp()
+  view('dilemo.',date,'<div class=row><span><b id=secs>'+Math.max(0,clock.left/1000).toFixed(1)+'</b> s</span><span>'+index+' answered</span></div><div class=clock><i id=clock style="width:'+Math.max(0,clock.left/CAP*100)+'%"></i></div>'+(lastLine?'<p class=recall>'+lastLine+'</p>':'')+'<h2>'+esc(personal(qs[index][1],index))+'</h2>',[['yes',()=>pick(1)],['no',()=>pick(0)]])
+  return
+ }
+ let head=mode==='after dark'?adult[pack][0]:mode
+ view('dilemo.',(index+1)+'/10 · '+head,'<h2>'+esc(personal(qs[index],index))+'</h2>',[['yes',()=>pick(1)],['no',()=>pick(0)]])
 }
 function pick(v){
- watching=false
- answers.push(v);sky.step(v,soloGame()?qs[index][1]:qs[index]);goal=N*Math.pow(.5,index+1);phase+=v===null?.3:v?1.4:-1.4
- historyRows.push({v,ms:Math.max(1,Math.round((performance.now()-startedAt)/100))})
- locked=true;$('nav').children[v===null?2:1-v].classList.add('chosen')
- moveTimer=setTimeout(()=>{locked=false;let q=soloGame()?qs[index][1]:qs[index],go=()=>{if(soloGame())return reveal(v);index++;if(index===10)result();else ask()}
+ if(soloGame()){
+  if(!clock)return
+  let q=qs[index],pct=crowd(q),mine=v?pct:100-pct
+  answers.push(v);historyRows.push({v,q:q[1]});sky.step(v);phase+=v?1.4:-1.4
+  odds*=100/Math.max(1,mine);clock.left=Math.min(CAP,clock.left+GAIN)
+  lastLine=mine+'% said '+(v?'yes':'no')+' too · '+oneIn(odds)+' so far'
+  index++
+  if(v===1&&follows[q[1]]&&!typedDone){typedDone=true;clock.paused=true;return typed(q[1],()=>{if(!clock)return;clock.paused=false;clock.at=performance.now();ask()})}
+  return ask()
+ }
+ answers.push(v);historyRows.push({v,q:qs[index]});sky.step(v);phase+=v?1.4:-1.4
+ locked=true;$('nav').children[1-v].classList.add('chosen')
+ moveTimer=setTimeout(()=>{locked=false;let q=qs[index],go=()=>{index++;if(index===10)result();else ask()}
  if(v===1&&follows[q])return typed(q,go);go()},reduce?65:230)
 }
 function record(){
- let key=stamp+'.score.'+round
- if(get(key)===null)put(key,JSON.stringify({odds:Math.round(odds),marks,answers}))
- if(round===0&&get(stamp)===null)put(stamp,Math.round(odds))
+ let key=stamp+'.score.'+round,count=index
+ if(get(key)===null)put(key,JSON.stringify({count,odds:Math.round(odds),answers}))
  put(stamp+'.rounds',Math.max(round+1,progress()))
+ if(round===0&&get(stamp)===null){
+  put(stamp,count)
+  // a streak counts days you've played in a row
+  let st=JSON.parse(get('dilemo.streak')||'null')||{last:-1,n:0};st.n=st.last===day-1?st.n+1:st.last===day?st.n:1;st.last=day;put('dilemo.streak',JSON.stringify(st))
+  fetch('/api/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({day,n:count})}).then(r=>r.json()).then(j=>{if(Number.isInteger(j.beat)){put(stamp+'.beat',j.beat);let el=$('#beat');if(el)el.textContent=beatLine(j.beat)}}).catch(()=>{})
+ }
+ let best=Number(get('dilemo.best'))||0;if(count>best)put('dilemo.best',count)
 }
+const beatLine=b=>'more than '+b+'% of people today.'
 function recap(){
- let n=progress(),r=JSON.parse(get(stamp+'.score.'+round)||'null')||{odds:Number(get(stamp))||1,marks:[],answers:[]};if(!(r.odds>=1))r.odds=1
- // coming back later: redraw the route you took today
+ let n=progress(),r=JSON.parse(get(stamp+'.score.'+round)||'null')||{count:Number(get(stamp))||0,odds:1,answers:[]}
+ if(!(r.odds>=1))r.odds=1;if(!(r.count>=0))r.count=0
  if(!historyRows.length&&r.answers?.length){sky.reset();for(let v of r.answers)sky.step(v)}
- sky.overview();first=r.odds
- view('dilemo.',date,'<em>'+oneIn(r.odds)+'</em><p>answered '+(round?'these':'today’s')+' ten exactly like you.</p>',[['share my map',share],...(n<10?[['play again · next 10',()=>startSet(n),1]]:[]),...(historyRows.length?[['review',()=>review(0),1]]:[]),['home',home,1]])
+ sky.overview();first=r.count;firstOdds=r.odds
+ let st=JSON.parse(get('dilemo.streak')||'null'),streak=st&&st.last>=day-1?st.n:0,beat=get(stamp+'.beat'),best=Number(get('dilemo.best'))||0
+ view('dilemo.',date,'<em>'+r.count+'</em><p>'+(round?'answered before time ran out. best '+best+'.':'answered before time ran out. <span id=beat>'+(beat!==null?beatLine(beat):'')+'</span>')+'</p><p>'+oneIn(r.odds)+' answered them like you.'+(streak>1?' '+streak+' days in a row.':'')+'</p>',[['share',share],['go again',()=>startSet(n),1],...(historyRows.length?[['review',()=>review(0),1]]:[]),['home',home,1]])
 }
+let firstOdds=1
 function result(){
  sky.overview()
  if(soloGame())return recap()
  view('dilemo.',date,'<h2>'+adult[pack][0]+'</h2>',[...(pack<adult.length-1?[['next 10 · '+adult[pack+1][0],()=>{pack++;begin('after dark')}]]:[]),['review',()=>review(0),1],['home',home,1]])
 }
 function review(i){
- let r=historyRows[i],q=[soloGame()?qs[i][1]:qs[i],'yes','no']
- view('dilemo.',(i+1)+'/10','<h2>'+q[0]+'</h2><p>'+(r.v===null?'not telling':q[r.v?1:2])+'</p>',[['next',()=>review((i+1)%10)],['back to results',result,1]])
+ let r=historyRows[i]
+ view('dilemo.',(i+1)+'/'+historyRows.length,'<h2>'+esc(r.q)+'</h2><p>'+(r.v?'yes':'no')+'</p>',[['next',()=>review((i+1)%historyRows.length)],['back to results',result,1]])
 }
 // a picture of your map with your number on it, ready for a story or a chat
 function shareCard(){
@@ -197,7 +226,7 @@ function shareCard(){
  let mh=H*.8,sw=c.width,sh=c.height,sc=Math.max(W/sw,mh/sh)
  x.save();x.beginPath();x.rect(0,0,W,mh);x.clip();x.drawImage(c,(W-sw*sc)/2,(mh-sh*sc)/2,sw*sc,sh*sc);x.restore()
  let fade=x.createLinearGradient(0,mh*.55,0,mh);fade.addColorStop(0,'rgba(181,163,194,0)');fade.addColorStop(1,bg);x.fillStyle=fade;x.fillRect(0,mh*.55,W,mh*.45+2)
- x.fillStyle='#20182a';x.font='700 200px Arial,Helvetica,sans-serif';x.letterSpacing='-15px';x.fillText(oneIn(first),44,H-92)
+ x.fillStyle='#20182a';x.font='700 300px Arial,Helvetica,sans-serif';x.letterSpacing='-20px';x.fillText(String(first),36,H-120);x.font='700 50px Arial,Helvetica,sans-serif';x.letterSpacing='-3px';x.fillText(oneIn(firstOdds),48,H-58)
  x.fillStyle='#efe4d6';x.font='700 54px Arial,Helvetica,sans-serif';x.letterSpacing='-4px';x.textAlign='right';x.fillText('dilemo.',W-48,66+40)
  // grain over everything so the card feels printed, like the page
  let n=document.createElement('canvas');n.width=n.height=256;let nx=n.getContext('2d'),im=nx.createImageData(256,256),r=rand(first|0)
@@ -206,7 +235,7 @@ function shareCard(){
  return new Promise(r=>k.toBlob(r,'image/png'))
 }
 async function share(b){
- let text='dilemo. '+date+'\n'+oneIn(first)+' answered today exactly like me.\nhttps://dilemo.netlify.app/'
+ let text='dilemo. '+date+'\n'+first+' answered on instinct. '+oneIn(firstOdds)+' answered like me.\nhttps://dilemo.netlify.app/'
  try{
   let blob=await shareCard(),file=blob&&new File([blob],'dilemo.png',{type:'image/png'})
   if(file&&navigator.canShare?.({files:[file]}))return await navigator.share({files:[file],text})
