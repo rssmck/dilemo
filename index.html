@@ -319,6 +319,8 @@ function apply(st){
  if(!Array.isArray(st.names))return
  r.names=st.names.slice(0,10).map(clean);r.count=r.names.length;r.number=st.number
  if(st.i===-1){let key=r.names.join('|')+'#'+st.number;if(key!==r.lobbyKey){r.lobbyKey=key;receive({type:'lobby',count:r.count,number:st.number,names:r.names,mode:st.mode})}return}
+ if(st.i===r.i&&st.k!==r.k&&st.q&&r.state==='q')r.i--
+ r.k=st.k||0
  if(st.i>r.i&&st.q)receive({type:'q',i:st.i,label:st.q.label,text:st.q.text,total:st.total})
  if(st.result?.answers&&r.i===st.i&&r.state==='q')receive({type:'result',i:st.i,answers:st.result.answers,scores:st.result.scores})
 }
@@ -343,7 +345,7 @@ function castVote(v,guess,t){
  let r=room;if(!r||r.state!=='q'||r.voted)return
  r.voted=true
  view('dilemo.',r.label,'<h2>waiting for '+(r.count===2?'them':'everyone')+'…</h2>',[])
- let tries=0,send=()=>api({op:'vote',id:r.id,pid:r.pid,i:r.i,v,g:guess,t:t||''}).then(st=>room===r&&apply(st)).catch(()=>{if(room===r&&++tries<6)setTimeout(send,1500)})
+ let tries=0,send=()=>api({op:'vote',id:r.id,pid:r.pid,i:r.i,k:r.k,v,g:guess,t:t||''}).then(st=>room===r&&apply(st)).catch(()=>{if(room===r&&++tries<6)setTimeout(send,1500)})
  send()
 }
 function receive(d){
@@ -357,7 +359,7 @@ function receive(d){
  view('dilemo.',r.mode||'room','<h2>'+(pair?(ready?'you’re both here':'waiting for them'):d.count+' in the room'+(ready?'':' · need 3'))+'</h2><p>'+Array.from({length:d.count},(_,k)=>esc(who(k+1))+(k+1===r.number?' (you)':'')).join(' · ')+'</p>'+(r.host?'<p>send the link.</p>':'')+'',r.host?[['invite',invite],...(ready?[['start',askGroup]]:[]),['close room',home,1]]:[['leave',home,1]])
  }else if(d.type==='q'&&d.i>r.i&&typeof d.text==='string'&&d.text.length<400&&Number.isInteger(d.total)){
  r.state='q';r.i=d.i;r.voted=false;r.total=Math.min(d.total,200);r.text=d.text;r.label=clean(d.label)+' · '+(r.i%10+1)+'/10';goal=N;phase++
- view('dilemo.',(r.i%10+1)+'/10','<p class=cat>'+esc(clean(d.label))+'</p><h2>'+esc(d.text)+'</h2>',[['yes',()=>submitVote(1)],['no',()=>submitVote(0)]])
+ view('dilemo.',(r.i%10+1)+'/10','<p class=cat>'+esc(clean(d.label))+'</p><h2>'+esc(d.text)+'</h2>',[['yes',()=>submitVote(1)],['no',()=>submitVote(0)],...(['after dark','with someone'].includes(r.mode)?[['shuffle',b=>{b.textContent='…';api({op:'shuffle',id:r.id,pid:r.pid,k:r.k}).then(st=>room===r&&apply(st)).catch(()=>{})},1]]:[])])
  }else if(d.type==='result'&&r.state==='q'&&d.i===r.i&&Array.isArray(d.answers)){
  let rows=d.answers.slice(0,10).filter(a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>0&&a[0]<=r.count&&[0,1,2].includes(a[1])&&[true,false,null].includes(a[2]))
  let yes=rows.filter(a=>a[1]===1).length,no=rows.filter(a=>a[1]===0).length,hidden=rows.length-yes-no,same=!hidden&&(!yes||!no)

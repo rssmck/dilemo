@@ -83,7 +83,20 @@ export default async req => {
       if (meta.i + 1 < meta.deck.length) { meta.i++; await store.setJSON(`${b.id}/meta`, meta) }
     }
   }
-  if (b.op === 'vote' && meta.i === b.i && [0, 1].includes(b.v)) {
+  // after dark: anyone can shuffle the question everyone's looking at, until it's been answered
+  if (b.op === 'shuffle' && ['after dark', 'with someone'].includes(meta.mode) && meta.i >= 0 && meta.i + 1 < meta.deck.length && (b.k ?? 0) === (meta.k || 0)) {
+    const list = await players(store, b.id)
+    const res = await result(store, b.id, meta, list)
+    if (!res?.answers) {
+      const j = meta.i + 1 + Math.floor(Math.random() * (meta.deck.length - meta.i - 1))
+      ;[meta.deck[meta.i], meta.deck[j]] = [meta.deck[j], meta.deck[meta.i]]
+      meta.k = (meta.k || 0) + 1
+      const { blobs } = await store.list({ prefix: `${b.id}/v/${meta.i}/` })
+      await Promise.all(blobs.map(x => store.delete(x.key)))
+      await store.setJSON(`${b.id}/meta`, meta)
+    }
+  }
+  if (b.op === 'vote' && meta.i === b.i && (b.k ?? 0) === (meta.k || 0) && [0, 1].includes(b.v)) {
     await store.setJSON(`${b.id}/v/${meta.i}/${b.pid}`, { v: b.v, g: [0, 1].includes(b.g) ? b.g : null, t: meta.mode === 'with someone' ? String(b.t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) : '' })
   }
   if (b.op === 'leave') {
@@ -96,7 +109,7 @@ export default async req => {
   // every op answers with the room as it now stands
   const list = await players(store, b.id)
   const number = list.findIndex(p => p.pid === b.pid) + 1
-  const out = { mode: meta.mode, ended: meta.ended, broken: meta.broken, host: isHost, number, names: list.map(p => p.name || ''), i: meta.i, total: meta.deck.length }
+  const out = { mode: meta.mode, ended: meta.ended, broken: meta.broken, host: isHost, number, names: list.map(p => p.name || ''), i: meta.i, k: meta.k || 0, total: meta.deck.length }
   if (meta.i >= 0) {
     const [label, text] = meta.deck[meta.i]
     out.q = { label, text }
