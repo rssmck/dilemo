@@ -296,7 +296,7 @@ async function connectRoom(id,name='',m,p){
   if(!valid())return
   if(j.closed){r.gone=true;return failRoom('that room is full or has already started.')}
   if(!j.pid)throw 0
-  r.id=j.id;r.pid=j.pid;r.url=location.href.split('#')[0]+'#room='+j.id
+  r.id=j.id;r.pid=j.pid;r.url=location.origin+'/join/'+({'after dark':'after-dark','with someone':'after-dark',wild:'ridiculous'}[r.mode||m]||r.mode||m||'party')+'/#room='+j.id
   poll()
  }catch{if(valid()){r.gone=true;failRoom('couldn’t reach the room. check your connection and try again.')}}
 }
