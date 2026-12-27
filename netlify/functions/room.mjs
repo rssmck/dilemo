@@ -98,9 +98,8 @@ export default async req => {
     const list = await players(store, b.id)
     const res = meta.i >= 0 ? await result(store, b.id, meta, list) : null
     const ready = meta.i === -1 && list.length > (meta.max === 2 || ['wild', 'unhinged', 'ridiculous'].includes(meta.mode) ? 1 : 2)
-    // with someone starts with a pick, not a question
-    if (ready && meta.mode === 'with someone') { meta.started = true; await store.setJSON(`${b.id}/meta`, meta) }
-    else if (meta.mode === 'with someone' && res?.answers && pickDue(meta)) {}
+    // with someone deals straight away; the first pick comes after about five questions
+    if (meta.mode === 'with someone' && res?.answers && pickDue(meta)) {}
     else if (ready || res?.answers) {
       // at the start, chains nobody in the room has seen go first; chains stay whole
       if (meta.i === -1) {
