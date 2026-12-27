@@ -1,6 +1,6 @@
 # Dilemo
 
-[Play Dilemo](https://rssmck.github.io/dilemo/)
+[Play Dilemo](https://dilemo.netlify.app/)
 
 ## What the game is for
 

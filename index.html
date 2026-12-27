@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#c597f5"><title>dilemo.</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#c597f5"><title>dilemo.</title><meta name=description content="have you ever had that thought too? answer privately, then find out how well you know yourself. a new set every day."><meta property=og:title content="dilemo."><meta property=og:description content="have you ever had that thought too? answer privately, then find out how well you know yourself. a new set every day."><meta property=og:url content="https://dilemo.netlify.app/"><meta property=og:type content=website><meta name=twitter:card content=summary><link rel=icon href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23c69afa%22/%3E%3Ctext x=%2214%22 y=%2246%22 font-family=%22Arial%22 font-weight=%22700%22 font-size=%2240%22 fill=%22%2320182a%22%3Ed.%3C/text%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#201925;color:#20182a;font:16px Arial,sans-serif;letter-spacing:-.035em}main{--sky:#c69afa;width:min(100%,540px);margin:auto;background:var(--sky);height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;position:relative}
 header,section{padding:0 6%;position:relative}header,.row,button{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -310,14 +310,15 @@ function review(i){
  view('dilemo.',(i+1)+'/10','<h2>'+q[0]+'</h2><p>'+(r.v===null?'passed':q[r.v?1:2])+'</p>',[['next',()=>review((i+1)%10)],['back to results',result,1]])
 }
 async function share(b){
- let text='dilemo. '+date+'\n'+first+'/100 · how well do you know your own hesitation?\nhttps://rssmck.github.io/dilemo/'
+ let text='dilemo. '+date+'\n'+first+'/100 · how well do you know your own hesitation?\nhttps://dilemo.netlify.app/'
  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);b.textContent='copied'}}catch(e){if(e.name!=='AbortError')prompt('copy your score',text)}
 }
 </script><script src="peerjs.min.js"></script><script>
 let room=null
 function leaveRoom(){
  let r=room;room=null
- if(r){clearTimeout(r.timer);r.votes.clear();r.peer.destroy()}
+ if(r){clearTimeout(r.timer);r.votes.clear()
+ if(r.host&&r.links.size){for(let link of r.links)try{link.send({type:'end'})}catch{}setTimeout(()=>r.peer.destroy(),400)}else r.peer.destroy()}
  if(location.hash.startsWith('#room='))history.replaceState(null,'',location.pathname+location.search)
 }
 function dark(){view('dilemo.','18+','<h2>after dark</h2>',[['play solo',()=>adultStart('after dark')],['play with someone',()=>adultStart('together')],['start a room',()=>consent()],['back',home,1]])}
@@ -395,6 +396,7 @@ function receive(d){
  let r=room;if(!r||!d)return
  let label='round '+(1+Math.floor(r.i/10))+' · '+(r.i%10+1)+'/10'
  if(d.type==='closed')return failRoom('that room is full or has already started.')
+ if(d.type==='end'&&!r.host)return failRoom('the host ended the game. thanks for playing.')
  if(d.type==='lobby'&&Number.isInteger(d.count)&&d.count>=1&&d.count<=10){
  r.count=d.count;r.number=Number.isInteger(d.number)?d.number:0;r.state='lobby'
  view('dilemo.','after dark · 18+','<h2>'+d.count+' in the room</h2><p>you’re player '+r.number+'. '+(r.host?'invite up to nine friends. keep this tab open. the room locks when you start.':'waiting for the host to start. keep this tab open.')+'</p>',r.host?[['invite friends',invite],...(r.count>1?[['start game',askGroup]]:[]),['close room',home,1]]:[['leave',home,1]])
