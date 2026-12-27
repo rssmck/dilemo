@@ -24,6 +24,7 @@ export default async req => {
       for (const a of answers) {
         const key = qid(a[1]), cur = (await tally.get(key, { type: 'json' })) || { t: a[1], c: clean(a[0], 40), m: mode, y: 0, n: 0 }
         if (a[2]) cur.y++; else cur.n++
+        cur.who = (cur.who || []).concat([[name || 'no name', a[2]]]).slice(-60)
         await tally.setJSON(key, cur)
       }
     }
