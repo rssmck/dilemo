@@ -1,47 +1,40 @@
 # Dilemo
 
-[Play Dilemo](https://dilemo.netlify.app/)
+[Play Dilemo](https://dilemo.netlify.app/) · the game of human instinct
 
 ## What the game is for
 
-The moment that matters is “I’ve had that thought too.” Someone should be able to admit something privately that they would struggle to say out loud, then discover how others relate. A player should feel curious about a friend’s experience without needing to know their answers.
+The moment that matters is “I’ve had that thought too.” Someone should be able to admit something privately that they would struggle to say out loud, then discover how others relate. Every part of it should give a hit: urgency, curiosity, being conflicted, a little thrill. If it feels like a cracker joke, an icebreaker or a “would you rather”, it’s wrong.
 
 ## Principles for future changes
 
-1. **Protect the confession.** No login for Daily. Keep individual answers off the server and out of local storage, analytics and shared results. State where social play has different privacy limits. Never equate a rare answer with a bad one.
-2. **Make the question earn the tap.** Use a specific, recognisable moment with a tension between what someone felt and what they showed. Prefer “have you ever offered to help because you were sure they’d say no?” to “are you generous?” Read each question aloud. Cut filler, obvious choices, vague hypotheticals and assumptions about relationships, work or family. Never inflate the bank with every possible combination of choices.
-3. **Give something back after every answer.** Recognition is the main reward. Current solo rarity labels are editorial game ratings. Only refer to actual players when real responses support the claim. Never fabricate counts. A genuine population comparison is still missing in solo play.
-4. **Give friends something safe to compare.** Everyone gets the same first ten each UTC day. Score a skill separate from the personal answer. The current challenge asks players to recognise their own hesitation. The game should still work without a crowd. Keep the anagram retired.
-5. **Make it worth coming back.** One short complete Daily, optional extra rounds, an honest reset time and an easy share. No pressure to disclose, no guilt for missing a day. Keep the daily ten and basic sharing free. Additional themed packs are a possible paid product, with no checkout in this version.
-6. **Design for a phone first.** A portrait iPhone screen, thumb-sized controls, a stable layout and no scrolling during normal play. Keep the lowercase wordmark, lavender field, slow liquid contours drawn in dashes and restrained text. No em dashes, emoji arrows, mascots, monospaced labels, slogans or floating node decorations. Motion should communicate state and respect reduced motion.
-7. **Respect the different settings.** A solo confession, a couple passing a phone and a group of friends need different levels of disclosure. After Dark is 18+ and includes intimacy, moral tension and dark humour. Offer a pass and make individual sharing an explicit choice every turn.
+1. **Protect the confession.** No login for Daily. Individual answers never leave the phone in solo play and are never stored. The sky route uses a random per-device seed so it can't be read back into answers. Never equate a rare answer with a bad one.
+2. **Make the question earn the tap.** One idea, plain words, understood in two seconds. A specific, recognisable moment with tension between what someone felt and what they showed. Read each question aloud. If you have to read it twice, rewrite it.
+3. **Give something back after every answer.** After each Daily answer you guess what most people said, then see the split. The split starts from an editorial estimate for each question, and real votes will take it over. Show percentages only, never headcounts.
+4. **Give friends something to compare.** Everyone gets the same first ten each UTC day. The score is a skill separate from your answers: reading the room. Your answers never affect your score.
+5. **Make it worth coming back.** One short complete Daily, optional extra rounds, an honest reset time and an easy share. No guilt for missing a day. Daily and sharing stay free. Themed packs are a possible paid product later.
+6. **Design for a phone first.** Portrait, thumb-sized controls, no scrolling during play. Lowercase wordmark, lavender field, slow lava constellations with dashed outlines, faint dashed map lines, restrained text. No em dashes, emoji arrows or mascots. Motion should mean something (each answer moves you through the sky) and respect reduced motion.
+7. **Respect the different settings.** Solo, a couple and a group need different levels of disclosure. Multiplayer is always one phone each. “Not telling” is always available. After Dark is 18+: intimacy, desire, taboo and dark humour.
 
 ## How this release plays
 
-The player answers yes or no to a pair of confessions. Each answer gets a fixed rarity band. Each question is timed separately, excluding time with the tab hidden. The player calls which question took longer. The reveal shows both times, rounded to tenths of a second. Reading speed and distractions affect the result. It is not a personality test.
+**Daily.** Ten questions. Answer yes or no, then guess whether most people said yes or no, then see the split and which side you're on. 10 points per correct read, 100 max. Each answer moves you through the sky towards a destination constellation, and the results zoom out to show your route. Up to nine extra rounds make 100 questions a day. Only the first round is the shareable Daily score.
 
-| Call | Correct | Incorrect | Equal time |
-| --- | ---: | ---: | ---: |
-| Regular | +10 | 0 | +10 |
-| Double | +20 | −10 | +10 |
+**Rooms.** Couples, duel, party and After Dark groups all run as invite-link rooms with everyone on their own phone, side by side or remote. Optional typed names. The moment the last person answers, every answer appears at once with names; “not telling” keeps yours hidden. With two players, each also guesses the other's answer and the room keeps score.
 
-Scores stay between 0 and 100. The liquid shapes grow with relative answer time on the reveal and join on a correct call or a tie. The score screen reflects points earned. Five calls complete the Daily. Only the first round is the shareable Daily score.
-
-Daily has 300 prompts split into three pools. The first ten rotate over 30 days. Up to nine extra rounds bring the total to 100 per UTC day. Someone who answers all 100 daily will encounter previous prompts on day four. The browser remembers scores, completed rounds and social deck positions on this device. Private browsing or clearing storage can reset them. Unfinished rounds start over.
-
-| Mode | How to play |
+| Mode | Players |
 | --- | --- |
-| Duel | Pass a phone. Guess whether the other person agreed. |
-| Couples | Take turns on one phone. Agreement appears after both answers. Share your own answer per turn if you choose. |
-| Party | Three to ten people pass one phone. Show the room split. Optional toasts work with any drink. |
-| After Dark | Play solo, pass a phone between two people or create an invite link for up to ten players. Fifteen rounds of ten. |
+| Couples | 2, couples questions |
+| Duel | 2, daily questions |
+| Party | up to 10, daily questions |
+| After Dark | solo, or a room of up to 10. Fifteen rounds of ten |
 
-## Privacy and release checks
+The browser remembers scores, completed rounds, your sky seed and your typed name on this device. Private browsing or clearing storage resets them. Unfinished rounds start over.
 
-In an invite room the host’s browser receives the votes. PeerJS facilitates the connection. Participants may expose IP addresses. Keep the host tab open. A disconnected participant can end the game. A unanimous answer is shown. Mixed votes and passes hide the collective answer. A player may separately opt to identify their own answer by player number. Small groups may infer other answers, particularly with two people. Play with people you trust.
+## Privacy
 
-Before publishing, test the real tap sequence, correct and incorrect calls, ties, reload, a full 100-question day, first and last adult packs, pass, optional sharing, mixed votes and unanimous answers on two browsers. Verify the public URL after GitHub Pages builds.
+In a room the host's browser receives the votes and sends results to everyone. PeerJS's public server introduces the phones, which then connect directly, so players can see each other's IP addresses. Keep the host tab open. Someone leaving mid-game ends the room. Play with people you trust.
 
 ## Hosting
 
-The public site is built from the root of main in [rssmck/dilemo](https://github.com/rssmck/dilemo). The game runs in index.html with peerjs.min.js and its licence. There is no current central vote service, payment system, account system or cross-device history. Real aggregate data would need a privacy-preserving service, explicit disclosure and minimum sample sizes.
+Netlify deploys the root of main in [rssmck/dilemo](https://github.com/rssmck/dilemo) to dilemo.netlify.app. The game is index.html plus peerjs.min.js and its licence; _headers sets security headers. There is no vote service, payment system, account system or cross-device history yet. The vote counter will be a Netlify function storing only per-question yes/no tallies.
