@@ -273,21 +273,34 @@ function connectRoom(id,name='',m){
  const valid=()=>room===r
  const end=()=>{if(valid())failRoom('couldn’t reach the room. check your connection and ask the host for a fresh link.')}
  view('dilemo.','room','<h2>connecting…</h2>',[['cancel',home]])
- r.timer=setTimeout(end,20000)
+ r.timer=setTimeout(end,host?20000:180000)
  // phones drop the matchmaking connection when you switch apps to send the link: reconnect rather than close
+ let knocks=0
+ function knock(){
+  if(!valid()||host)return
+  if(knocks++)view('dilemo.','room','<h2>waiting for the host</h2><p>they need dilemo open on their phone.</p>',[['cancel',home]])
+  try{r.up?.close()}catch{}
+  setTimeout(()=>{if(!valid()||r.state!=='connecting')return;if(peer.disconnected){retry();return setTimeout(knock,2500)}
+   let link=r.up=peer.connect(id,{reliable:true,serialization:'json'}),opened=false
+   link.on('open',()=>{opened=true;link.send({type:'hello',name:r.myName})})
+   link.on('data',d=>{if(valid()){clearTimeout(r.timer);receive(d)}})
+   link.on('close',()=>{if(valid()&&r.state!=='done')opened&&r.state!=='connecting'?end():knock()})
+   link.on('error',()=>{if(valid()&&!opened)knock()})
+   // a link that never opens (host asleep) gets another knock
+   setTimeout(()=>{if(valid()&&!opened&&r.up===link)knock()},6000)
+  },knocks>1?2500:0)
+ }
  const retry=()=>{if(valid()&&!peer.destroyed&&peer.disconnected)setTimeout(()=>{if(valid()&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch{}},700)}
  r.retry=retry
  peer.on('disconnected',retry)
- peer.on('error',e=>{if(!valid())return;if(['network','socket-error','socket-closed','server-error','disconnected'].includes(e.type)&&(host||r.state!=='connecting'))return retry();end()})
+ peer.on('error',e=>{if(!valid())return
+  // the host's phone may be in another app sending the link: keep knocking until they're back
+  if(e.type==='peer-unavailable'&&!host&&r.state==='connecting')return knock()
+  if(['network','socket-error','socket-closed','server-error','disconnected'].includes(e.type)&&(host||r.state!=='connecting'))return retry();end()})
  peer.on('open',myID=>{
  if(!valid())return
  if(host){clearTimeout(r.timer);r.url=location.href.split('#')[0]+'#room='+myID;lobby()}
- else{
- let link=r.up=peer.connect(id,{reliable:true,serialization:'json'})
- link.on('open',()=>link.send({type:'hello',name:r.myName}))
- link.on('data',d=>{if(valid()){clearTimeout(r.timer);receive(d)}})
- link.on('close',()=>{if(valid()&&r.state!=='done')end()});link.on('error',end)
- }
+ else knock()
  })
  peer.on('connection',link=>{
  if(!valid()||!host){link.close();return}
