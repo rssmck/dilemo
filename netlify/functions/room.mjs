@@ -7,7 +7,7 @@
 //   r/<i>             { answers, scores }     the result, written once everyone has voted
 import { getStore } from '@netlify/blobs'
 
-const MAX = { couples: 2, duel: 2, party: 10, 'after dark': 10, 'with someone': 2, wild: 10 }
+const MAX = { couples: 2, duel: 2, party: 10, 'after dark': 10, 'with someone': 2, unhinged: 10, wild: 10 }
 const DUO = ['couples', 'duel', 'after dark', 'with someone']
 const ok = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 const token = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('')
@@ -79,12 +79,12 @@ export default async req => {
   if (b.op === 'next' && isHost && !meta.ended) {
     const list = await players(store, b.id)
     const res = meta.i >= 0 ? await result(store, b.id, meta, list) : null
-    if ((meta.i === -1 && list.length > (meta.max === 2 || meta.mode === 'wild' ? 1 : 2)) || res?.answers) {
+    if ((meta.i === -1 && list.length > (meta.max === 2 || ['wild', 'unhinged'].includes(meta.mode) ? 1 : 2)) || res?.answers) {
       if (meta.i + 1 < meta.deck.length) { meta.i++; await store.setJSON(`${b.id}/meta`, meta) }
     }
   }
-  // after dark: anyone can shuffle the question everyone's looking at, until it's been answered
-  if (b.op === 'shuffle' && ['after dark', 'with someone'].includes(meta.mode) && meta.i >= 0 && meta.i + 1 < meta.deck.length && (b.k ?? 0) === (meta.k || 0)) {
+  // after dark and unhinged: anyone can shuffle the question everyone's looking at, until it's been answered
+  if (b.op === 'shuffle' && ['after dark', 'with someone', 'unhinged', 'wild'].includes(meta.mode) && meta.i >= 0 && meta.i + 1 < meta.deck.length && (b.k ?? 0) === (meta.k || 0)) {
     const list = await players(store, b.id)
     const res = await result(store, b.id, meta, list)
     if (!res?.answers) {
