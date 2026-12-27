@@ -72,7 +72,7 @@ function view(title,right,body,buttons,action){
 }
 function home(){watching=false;sky.reset();clearTimeout(moveTimer);leaveRoom();
  locked=false;phase=0;goal=N;mode='';qs=null;answers=historyRows=ballots=null;round=0
- view('how to play',date,'<h1>dilemo.</h1>'+(get(stamp)===null?'':'<p id=tomorrow>'+tomorrow()+'</p>'),[[get(stamp)===null?'play daily':'today · '+oneIn(Number(get(stamp))||1),daily],['play together',menu],['after dark · 18+',dark,1]])
+ view('how to play',date,'<h1>dilemo.</h1>'+(get(stamp)===null?'':'<p id=tomorrow>'+tomorrow()+'</p>'),[[get(stamp)===null?'play daily':'today · '+oneIn(Number(get(stamp))||1),daily],['play together',menu],['after dark',dark,1]])
  $('header button').onclick=rules
 }
 
@@ -248,11 +248,12 @@ function failRoom(msg){
  leaveRoom();view('dilemo.','room','<h2>room closed</h2><p>'+msg+'</p>',[['back',home]])
 }
 // the host builds the deck and sends each question's text, so every phone shows the same thing
+const roomExtra=["you earn a lot more than your partner and they don’t know how much. do you tell them?", "someone at work fancies you and it’s making your days better. do you let it carry on?", "your friend is seeing someone you’ve slept with. they don’t know. do you tell them?", "your friend asks if their ex ever cheated. you know they did, years ago. do you tell them?", "your partner isn’t welcome at christmas. do you still go?", "the person you fancied at school messages: “i always liked you”. you’re in a relationship. do you reply?", "you could see a list of everyone who’s ever fancied you. do you look?", "your partner’s best friend says they’ve always wanted you. do you tell your partner?", "you kiss someone who’s perfect on paper and feel nothing. do you keep seeing them?", "someone you fancy only wants you when they’re drunk. do you take it anyway?", "you get one night with your celebrity crush. you’re in a relationship. do you go?", "your ex messages at 1am: “you up?”. you’re single. do you answer?", "you could find out if your partner thinks about someone else in bed. do you want to know?", "you meet someone on holiday and it feels like something. you have a partner at home. do you tell them about it?", "you find out your ex is engaged. does it ruin your day?", "someone everyone fancies asks you out. you don’t fancy them. do you go anyway?", "a friend you’ve never fancied says they’re in love with you. do you give it a try?", "you could get one honest answer from every ex about why it ended. do you want them?", "there’s a message in your phone you’d die if your partner read. is it from this year?", "there’s someone you think about more than you should. do they know?", "your partner asks your number. do you give the real one?", "when people ask why you’re single, is the real answer different from the one you give?", "your partner leaves their phone unlocked next to you and goes for a shower. do you look?", "you could read your partner’s messages from your first month together. do you?", "an ex has a photo of you you’d hate anyone to see. do you trust them with it?", "you notice your partner has muted your stories. do you say anything?", "your partner gets noticeably better looking than you. would it make you insecure?", "your ex’s new relationship is falling apart. does part of you enjoy it?"]
 function buildDeck(m){
  let seed=1+Math.floor(Math.random()*2e9)
  if(m==='after dark')return adult.flatMap(p=>p.slice(1).map(q=>[p[0],q]))
  if(m==='couples')return shuffled(couplePlus,seed).map(q=>['couples',q])
- return shuffled(dailyBank.flatMap(([cat,list])=>list.map(q=>[cat,q])),seed).slice(0,100)
+ return shuffled(dailyBank.flatMap(([cat,list])=>list.map(q=>[cat,q])).concat(roomExtra.map(q=>['between us',q])),seed).slice(0,100)
 }
 function connectRoom(id,name='',m){
  if(!window.Peer)return failRoom('the connection library didn’t load. refresh and try again.')
