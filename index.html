@@ -78,26 +78,11 @@ function home(){watching=false;sky.reset();clearTimeout(moveTimer);leaveRoom();
  $('header button').onclick=rules
 }
 
-function menu(){round=0;view('dilemo.','one phone','<h2>play together</h2><p>pass the phone between turns. play somewhere you’re comfortable sharing the result.</p>',[['duel',()=>setup('duel')],['couples',()=>setup('couples')],['party',()=>setup('party')],['back',home,1]])}
-function setup(m){
- let party=m==='party'
- view('dilemo.',m,'<h2>'+m+'</h2><p>'+(party?'vote in secret, then see the room split. small groups can guess who voted which way. any drink works.':m==='couples'?'answer separately, then see where you agree. either of you can say “not telling”.':'both answer privately. then guess whether the other person agreed. one point per correct guess.')+'</p>',party?[
- ['players · '+size,()=>{size=size===10?3:size+1;setup(m)}],['toast prompts · '+(toast?'on':'off'),()=>{toast=!toast;setup(m)}],['start',()=>begin(m)],['back',menu,1]]:[['start',()=>begin(m)],['back',menu,1]])
-}
+function menu(){round=0;view('dilemo.','own phones','<h2>play together</h2><p>everyone on their own phone, side by side or miles apart. the moment everyone answers, all the answers appear.</p>',[['couples',()=>consent(null,'couples')],['duel',()=>consent(null,'duel')],['party',()=>consent(null,'party')],['back',home,1]])}
+// solo after dark is the only single-phone mode left besides the daily
 function begin(m){
- sky.reset();mode=m;group=['party','couples','duel','together'].includes(m);index=0;phase=0;goal=N;points=0;scores=[0,0];historyRows=[];answers=[]
- if(m==='after dark'||m==='together')qs=adult[pack].slice(1)
- else {
-   let num=Number(get('dilemo.turn.'+m)||0)
-   let base=m==='couples'?decks[m].split('\n').concat(couplePlus):confessions.map(q=>q[1])
-   qs=shuffled(base,day+Math.floor(num/(base.length/10))).slice((num*10)%base.length,(num*10)%base.length+10)
-   put('dilemo.turn.'+m,num+1)
- }
- if(group)handoff(0);else ask()
-}
-function handoff(n){
- player=n;if(!player)ballots=[]
- view('dilemo.',mode+' · '+(index+1)+'/10','<h2>player '+(n+1)+'</h2><p>take the phone. keep your answer to yourself.</p>',[['ready',ask]])
+ sky.reset();mode=m;group=false;index=0;phase=0;goal=N;points=0;historyRows=[];answers=[]
+ qs=adult[pack].slice(1);ask()
 }
 const stamp='dilemo.calls.'+day
 let temp={},startedAt=0,moveTimer
@@ -150,19 +135,13 @@ function reveal(v,guess){
  view('dilemo.',points+' / 100','<div class=row><span>question '+(index+1)+' of 10</span><b>'+(right?'+10':'+0')+'</b></div><h2>'+pct+'% said yes</h2><div class=track><i style="width:'+pct+'%"></i></div><p>'+(right?'you read the room.':'the room surprised you.')+' you’re with the '+mine+'% who said '+(v?'yes':'no')+'.</p>',[[index===9?'see results':'next question',()=>{index++;if(index===10){record();result()}else ask()}]])
 }
 function ask(){
- let head=mode==='after dark'||mode==='together'?adult[pack][0]:mode==='extra'?'round '+(round+1):mode
- let label=group?'player '+(player+1):soloGame()?'question '+(index+1)+' of 10':'private round'
+ let head=mode==='after dark'?adult[pack][0]:mode==='extra'?'round '+(round+1):mode
+ let label=soloGame()?'question '+(index+1)+' of 10':'private round'
  view('dilemo.',head+' · '+(index+1)+'/10','<div class=row><span>'+label+'</span>'+(soloGame()?'<span>'+points+' / 100</span>':'')+'</div><h2>'+(soloGame()?qs[index][1]:qs[index])+'</h2>',[['yes',()=>pick(1)],['no',()=>pick(0)],...(soloGame()?[]:[['not telling',()=>pick(null),1]])])
  startedAt=performance.now();pausedAt=null;watching=soloGame()
 }
 function pick(v){
  watching=false
- if(group){
- ballots.push({v})
- if(mode==='duel'&&v!==null)return view('dilemo.','player '+(player+1),'<h2>did they pick the same answer?</h2>',[['same',()=>predict(true)],['different',()=>predict(false)]])
- if(['couples','together'].includes(mode)&&v!==null)return permission(v,show=>{ballots[player].show=show;passPhone()})
- return passPhone()
- }
  answers.push(v);sky.step(v);goal=N*Math.pow(.5,index+1);phase+=v===null?.3:v?1.4:-1.4
  historyRows.push({v,ms:Math.max(1,Math.round((performance.now()-startedAt)/100))})
  locked=true;$('nav').children[v===null?2:1-v].classList.add('chosen')
@@ -183,31 +162,10 @@ function recap(){
  view('dilemo.',date,'<div class=row><span>'+(round?'round '+(round+1):'daily')+'</span><span>'+n*10+' / 100 today</span></div><h2>'+r.points+' / 100</h2>'+track+'<p>you read the room '+r.wins+' times out of 10'+(round?' · daily score '+first:'')+'</p>',[...(n<10?[['play again · next 10',()=>startSet(n)]]:[]),['share daily score',share,1],...(historyRows.length?[['review privately',()=>review(0),1]]:[]),['home',home,1]])
  shape=[r.points,100-r.points,r.points>=60]
 }
-function permission(v,cb){
- view('dilemo.','your call','<h2>reveal your “'+(v?'yes':'no')+'”?</h2><p>reveal it and they’ll know it was you. keep it to yourself and let them wonder.</p>',[['reveal it',()=>cb(true)],['keep it to myself',()=>cb(false)]])
-}
-function predict(val){ballots[player].guess=val;passPhone()}
-function passPhone(){
- if(player+1<(mode==='party'?size:2))return handoff(player+1)
- view('dilemo.',mode,'<h2>everyone ready?</h2>',[['show the round',groupReveal]])
-}
-function groupReveal(){
- let yes=ballots.filter(a=>a.v===1).length,no=ballots.filter(a=>a.v===0).length,valid=yes+no===ballots.length,same=!yes||!no
- let line=mode==='party'?yes+' yes · '+no+' no · '+(size-yes-no)+' not telling':!valid?'someone isn’t telling':same?'you agreed':'different answers'
- if(mode==='duel'&&valid)ballots.forEach((b,i)=>scores[i]+=+(b.guess===same))
- historyRows.push({same,valid,yes,no});sky.step(valid?+same:null)
- goal=Math.max(1,Math.round(N*(yes+no?Math.max(yes,no)/(yes+no):1)));phase+=1.7
- let shared=ballots.map((b,i)=>b.show?'player '+(i+1)+' · '+(b.v?'yes':'no'):'').filter(Boolean).join(' / ');let note=shared|| (mode==='duel'?'player 1 · '+scores[0]+' &nbsp; player 2 · '+scores[1]:mode==='couples'?(valid?'what came to mind first?':''):toast?['toast the last person who made you laugh.','raise a glass to the host.','toast the person who organised tonight.','cheers to a plan that actually happened.'][index%4]:'')
- view('dilemo.',mode+' · '+(index+1)+'/10','<h2>'+line+'</h2><p>'+qs[index]+'</p><p>'+note+'</p>',[[index===9?'finish':'next question',()=>{index++;if(index===10)result();else handoff(0)}]])
- shape=mode==='party'?[yes,no,valid&&same]:[1,1,valid&&same]
-}
 function result(){
  sky.overview()
  if(soloGame())return recap()
- let valid=historyRows.filter(r=>r.valid),agreed=valid.filter(r=>r.same).length
- let title=mode==='duel'?scores.join(' : '):['couples','together'].includes(mode)?agreed+' / '+valid.length+' in common':mode==='party'?agreed+' unanimous rounds':'after dark'
- let detail=group?(mode==='duel'?'correct guesses · player 1 / player 2':valid.length+' rounds where everyone answered'):answers.filter(v=>v!==null).length+' answered privately.'
- view('dilemo.',date,'<h2>'+title+'</h2><p>'+detail+'</p>',[...(mode==='together'&&pack<14?[['next 10',()=>{pack++;begin('together')}]]:[]),...(!group?[...(pack<14?[['next 10 · '+adult[pack+1][0],()=>{pack++;begin('after dark')}]]:[]),['review privately',()=>review(0),1]]:[]),['home',home,1]])
+ view('dilemo.',date,'<h2>'+adult[pack][0]+'</h2><p>'+answers.filter(v=>v!==null).length+' answered privately. nothing was saved.</p>',[...(pack<adult.length-1?[['next 10 · '+adult[pack+1][0],()=>{pack++;begin('after dark')}]]:[]),['review privately',()=>review(0),1],['home',home,1]])
 }
 function review(i){
  let r=historyRows[i],q=[soloGame()?qs[i][1]:qs[i],'yes','no']
@@ -226,17 +184,21 @@ function leaveRoom(){
  if(r.host&&r.links.size){for(let link of r.links)try{link.send({type:'end'})}catch{}setTimeout(()=>r.peer.destroy(),400)}else r.peer.destroy()}
  if(location.hash.startsWith('#room='))history.replaceState(null,'',location.pathname+location.search)
 }
-function dark(){view('dilemo.','18+','<h2>after dark</h2><p>for adults. sex, desire, taboo and dark humour. say “not telling” to anything.</p>',[['play solo',()=>adultStart('after dark')],['play with friends · each on your own phone',()=>consent()],['back',home,1]])}
-function adultStart(m){
- let duo=m==='together'
- view('dilemo.','after dark · 18+','<h2>'+(duo?'one phone between you':'play solo')+'</h2><p>intimacy, moral dilemmas and dark humour. say “not telling” to anything.'+(duo?' take turns. agreement can give away the other answer.':'')+'</p>',[['start',()=>{pack=0;begin(m)}],['choose a round',()=>selectPack(m,0)],['back',dark,1]])
+const modes={
+ couples:{max:2,blurb:'answer on your own phones. the moment you both answer, you see both answers, and whether you called theirs right.'},
+ duel:{max:2,blurb:'two phones. answer, then guess what they said. a point every time you read them right.'},
+ party:{max:10,blurb:'up to ten phones. everyone answers, then every answer appears at once, with names.'},
+ 'after dark':{max:10,blurb:'for adults. sex, desire, taboo and dark humour. everyone on their own phone, every answer revealed at once.'}}
+function dark(){view('dilemo.','18+','<h2>after dark</h2><p>for adults. sex, desire, taboo and dark humour. say “not telling” to anything.</p>',[['play solo',adultStart],['play with friends · own phones',()=>consent(null,'after dark')],['back',home,1]])}
+function adultStart(){
+ view('dilemo.','after dark · 18+','<h2>play solo</h2><p>intimacy, moral dilemmas and dark humour. say “not telling” to anything. nothing is saved.</p>',[['start',()=>{pack=0;begin('after dark')}],['choose a round',()=>selectPack(0)],['back',dark,1]])
 }
-function selectPack(m,start){
- let buttons=adult.slice(start,start+4).map((a,i)=>[a[0],()=>{pack=start+i;begin(m)},1])
- view('dilemo.','18+ only','<h2>choose a round</h2><p>start only if everyone is 18 or older.</p>',[...buttons,['more',()=>selectPack(m,start+4>=adult.length?0:start+4),1],['back',dark,1]])
+function selectPack(start){
+ let buttons=adult.slice(start,start+4).map((a,i)=>[a[0],()=>{pack=start+i;begin('after dark')},1])
+ view('dilemo.','18+ only','<h2>choose a round</h2>',[...buttons,['more',()=>selectPack(start+4>=adult.length?0:start+4),1],['back',dark,1]])
 }
-function consent(id){
- view('dilemo.','after dark · 18+','<h2>'+(id?'join a room':'start a room')+'</h2><p>everyone on their own phone, wherever they are. the room only sees answers you all agree on, unless you choose to reveal yours.</p><p>play with people you trust. phones connect directly, so they can see each other’s ip address.</p>',[[(id?'join':'create link'),()=>{let n=clean($('#nick').value);put('dilemo.name',n);connectRoom(id,n)}],['cancel',home,1]])
+function consent(id,m){
+ view('dilemo.',id?'join':m,'<h2>'+(id?'join the room':m)+'</h2><p>'+(id?'answer on your own phone. the moment everyone answers, all the answers appear. say “not telling” to anything.':modes[m].blurb)+'</p><p>play with people you trust. phones connect directly, so they can see each other’s ip address.</p>',[[(id?'join':'create invite link'),()=>{let n=clean($('#nick').value);put('dilemo.name',n);connectRoom(id,n,m)}],['cancel',home,1]])
  let nick=document.createElement('input');nick.id='nick';nick.maxLength=16;nick.placeholder='your name (optional)';nick.autocomplete='off';nick.value=get('dilemo.name')||'';$('#content').append(nick)
 }
 // names are typed by other people, so they're cleaned on arrival and escaped before display
@@ -244,16 +206,23 @@ const clean=n=>String(n||'').replace(/[^\p{L}\p{N} ._'-]/gu,'').replace(/\s+/g,'
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const who=n=>room?.names?.[n-1]||'player '+n
 function failRoom(msg){
- leaveRoom();view('dilemo.','after dark','<h2>room closed</h2><p>'+msg+'</p>',[['back',home]])
+ leaveRoom();view('dilemo.','room','<h2>room closed</h2><p>'+msg+'</p>',[['back',home]])
 }
-function connectRoom(id,name=''){
+// the host builds the deck and sends each question's text, so every phone shows the same thing
+function buildDeck(m){
+ let seed=1+Math.floor(Math.random()*2e9)
+ if(m==='after dark')return adult.flatMap(p=>p.slice(1).map(q=>[p[0],q]))
+ if(m==='couples')return shuffled(decks.couples.split('\n').concat(couplePlus),seed).map(q=>['couples',q])
+ return shuffled(confessions.map(c=>c[1]),seed).slice(0,100).map(q=>[m,q])
+}
+function connectRoom(id,name='',m){
  if(!window.Peer)return failRoom('the connection library didn’t load. refresh and try again.')
  let host=!id
  let peer=new Peer({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
- let r=room={host,peer,myName:name,links:new Set(),votes:new Map(),shows:new Set(),i:-1,state:'connecting',matches:0,count:1}
+ let r=room={host,peer,myName:name,mode:host?m:'',deck:host?buildDeck(m):null,links:new Set(),votes:new Map(),scores:[],i:-1,state:'connecting',matches:0,count:1}
  const valid=()=>room===r
  const end=()=>{if(valid())failRoom('couldn’t reach the room. check your connection and ask the host for a fresh link.')}
- view('dilemo.','after dark','<h2>connecting…</h2>',[['cancel',home]])
+ view('dilemo.','room','<h2>connecting…</h2>',[['cancel',home]])
  r.timer=setTimeout(end,20000)
  // phones drop the matchmaking connection when you switch apps to send the link: reconnect rather than close
  const retry=()=>{if(valid()&&!peer.destroyed&&peer.disconnected)setTimeout(()=>{if(valid()&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch{}},700)}
@@ -273,62 +242,69 @@ function connectRoom(id,name=''){
  peer.on('connection',link=>{
  if(!valid()||!host){link.close();return}
  link.on('open',()=>{
- if(!valid()||r.i!==-1||r.count>=10){link.send({type:'closed'});setTimeout(()=>link.close(),400);return}
+ if(!valid()||r.i!==-1||r.count>=modes[r.mode].max){link.send({type:'closed'});setTimeout(()=>link.close(),400);return}
  r.links.add(link);r.count++;lobby()
  })
  link.on('data',d=>{if(!valid()||!r.links.has(link))return
   if(d?.type==='hello'&&r.i===-1){link.name=clean(d.name);lobby()}
-  else if(d?.type==='vote'&&d.i===r.i)vote(link,d.v,d.share===true)})
- const dropped=()=>{if(!valid()||!r.links.delete(link))return;r.count--;if(r.i===-1)lobby();else if(r.state!=='done')failRoom('a player left. start a new room to keep the group the same for every vote.')}
+  else if(d?.type==='vote'&&d.i===r.i)vote(link,d.v,d.guess)})
+ const dropped=()=>{if(!valid()||!r.links.delete(link))return;r.count--;if(r.i===-1)lobby();else if(r.state!=='done')failRoom('someone left. start a new room to carry on.')}
  link.on('close',dropped);link.on('error',dropped)
  })
 }
 function sendAll(d){for(let link of room.links)link.send(d);receive(d)}
 async function invite(b){
- let url=room.url
- try{if(navigator.share)await navigator.share({title:'dilemo. after dark',text:'join my dilemo room. the game of human instinct, after dark.',url});else{await navigator.clipboard.writeText(url);b.textContent='link copied'}}catch(e){if(e.name!=='AbortError')prompt('copy this link',url)}
+ let url=room.url,label=room.mode==='after dark'?'after dark':room.mode
+ try{if(navigator.share)await navigator.share({title:'dilemo. '+label,text:'join my dilemo room ('+label+'). the game of human instinct.',url});else{await navigator.clipboard.writeText(url);b.textContent='link copied'}}catch(e){if(e.name!=='AbortError')prompt('copy this link',url)}
 }
 function lobby(){let i=1,names=[room.myName];room.number=1;for(let link of room.links){link.number=++i;names.push(link.name||'')}
- i=1;for(let link of room.links)link.send({type:'lobby',count:room.count,number:++i,names});receive({type:'lobby',count:room.count,number:1,names})}
-function askGroup(){sendAll({type:'q',i:room.i+1})}
+ i=1;for(let link of room.links)link.send({type:'lobby',count:room.count,number:++i,names,mode:room.mode});receive({type:'lobby',count:room.count,number:1,names,mode:room.mode})}
+function askGroup(){let r=room,i=r.i+1,[label,text]=r.deck[i];sendAll({type:'q',i,label,text,total:r.deck.length})}
+const duo=()=>room.count===2&&['couples','duel','after dark'].includes(room.mode)
 function submitVote(v){
- if(v===2)return castVote(v,false)
- permission(v,share=>castVote(v,share))
+ let r=room;if(!r||r.state!=='q'||r.voted)return
+ if(!duo())return castVote(v,null)
+ let other=r.number===1?2:1
+ view('dilemo.',r.label,'<h2>and what did '+esc(who(other))+' say?</h2><p class=recall>'+esc(r.text)+'</p>',[['yes',()=>castVote(v,1)],['no',()=>castVote(v,0)]])
 }
-function castVote(v,share){
- let r=room;if(!r||r.state!=='q')return
+function castVote(v,guess){
+ let r=room;if(!r||r.state!=='q'||r.voted)return
  r.voted=true
- view('dilemo.','after dark','<h2>waiting for everyone</h2><p>keep this tab open.</p>',[])
- if(r.host)vote('me',v,share);else r.up.send({type:'vote',v,i:r.i,share})
+ view('dilemo.',r.label,'<h2>waiting for '+(r.count===2?'them':'everyone')+'…</h2><p>keep this tab open.</p>',[])
+ if(r.host)vote('me',v,guess);else r.up.send({type:'vote',v,i:r.i,guess})
 }
-function vote(key,v,share){
+function vote(key,v,guess){
  let r=room
  if(r.state!=='q'||r.votes.has(key)||![0,1,2].includes(v))return
- r.votes.set(key,v);if(share&&v!==2)r.shows.add(key)
- if(r.votes.size===r.count){
- let a=[...r.votes.values()],result=a.every(x=>x===1)?1:a.every(x=>x===0)?0:2
- let shares=Array.from(r.shows,k=>[k==='me'?1:k.number,r.votes.get(k)]);r.shows.clear();r.votes.clear();sendAll({type:'result',result,shares})
- }
+ r.votes.set(key,{v,g:[0,1].includes(guess)?guess:null})
+ if(r.votes.size<r.count)return
+ let rows=[...r.votes].map(([k,x])=>[k==='me'?1:k.number,x.v,x.g]).sort((a,b)=>a[0]-b[0])
+ // with two players, each guess is checked against the other person's answer
+ let answers=rows.map(([n,v2,g])=>{let o=rows.find(x=>x[0]!==n),right=duo()&&o&&o[1]!==2&&g!==null?g===o[1]:null;if(right)r.scores[n-1]=(r.scores[n-1]||0)+1;return [n,v2,right]})
+ r.votes.clear();sendAll({type:'result',i:r.i,answers,scores:Array.from({length:r.count},(_,k)=>r.scores[k]||0)})
 }
 function receive(d){
  let r=room;if(!r||!d)return
- let label='round '+(1+Math.floor(r.i/10))+' · '+(r.i%10+1)+'/10'
  if(d.type==='closed')return failRoom('that room is full or has already started.')
  if(d.type==='end'&&!r.host)return failRoom('the host ended the game. thanks for playing.')
  if(d.type==='lobby'&&Number.isInteger(d.count)&&d.count>=1&&d.count<=10){
  r.count=d.count;r.number=Number.isInteger(d.number)?d.number:0;r.state='lobby';r.names=Array.isArray(d.names)?d.names.slice(0,10).map(clean):[]
- view('dilemo.','after dark · 18+','<h2>'+d.count+' in the room</h2><p>'+Array.from({length:d.count},(_,k)=>esc(who(k+1))+(k+1===r.number?' (you)':'')).join(' · ')+'</p><p>'+(r.host?'invite up to nine friends. keep this tab open. the room locks when you start.':'waiting for the host to start. keep this tab open.')+'</p>',r.host?[['invite friends',invite],...(r.count>1?[['start game',askGroup]]:[]),['close room',home,1]]:[['leave',home,1]])
- shape=[r.count,10-r.count,r.count>1]
- }else if(d.type==='q'&&d.i===r.i+1&&d.i<150){
- r.state='q';r.i=d.i;r.voted=false;goal=N;phase++
- view('dilemo.',adult[Math.floor(r.i/10)][0]+' · '+(r.i%10+1)+'/10','<h2>'+adult[Math.floor(r.i/10)][r.i%10+1]+'</h2>',[['yes',()=>submitVote(1)],['no',()=>submitVote(0)],['not telling',()=>submitVote(2),1]])
- shape=[r.i%10+1,10-r.i%10,false]
- }else if(d.type==='result'&&r.state==='q'&&[0,1,2].includes(d.result)){
- let done=r.i===149,pause=r.i%10===9;sky.step(d.result===2?null:1);r.state=done?'done':'result';if(d.result!==2)r.matches++
- goal=d.result===2?N:40;phase++
- let visible=Array.isArray(d.shares)?d.shares.slice(0,10).filter(a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>0&&a[0]<=r.count&&[0,1].includes(a[1])).map(a=>'<b>'+esc(who(a[0]))+' · '+(a[1]?'yes':'no')+'</b>').join(''):''
- view('dilemo.',label,'<h2>'+['everyone said no','everyone said yes','answer hidden'][d.result]+'</h2><p>'+(pause?r.matches+' unanimous answers out of '+(r.i+1)+'.':d.result===2?'someone isn’t telling, or you didn’t all agree.':'you all chose the same answer.')+'</p><p class=shared>'+visible+'</p>',done?[['finish',home]]:r.host?[[pause?'next 10 · '+adult[Math.floor(r.i/10)+1][0]:'next question',askGroup],...(pause?[['finish',home,1]]:[])]:pause?[['leave room',home,1]]:[])
- shape=[1,1,d.result!==2]
+ if(modes[d.mode])r.mode=d.mode
+ let pair=modes[r.mode]?.max===2,ready=pair?r.count===2:r.count>1
+ view('dilemo.',r.mode||'room','<h2>'+(pair?(ready?'you’re both here':'waiting for them'):d.count+' in the room')+'</h2><p>'+Array.from({length:d.count},(_,k)=>esc(who(k+1))+(k+1===r.number?' (you)':'')).join(' · ')+'</p><p>'+(r.host?(pair?'send the link to one person. ':'invite up to nine friends. ')+'keep this tab open. the room locks when you start.':'waiting for the host to start. keep this tab open.')+'</p>',r.host?[['invite',invite],...(ready?[['start',askGroup]]:[]),['close room',home,1]]:[['leave',home,1]])
+ }else if(d.type==='q'&&d.i===r.i+1&&typeof d.text==='string'&&d.text.length<400&&Number.isInteger(d.total)){
+ r.state='q';r.i=d.i;r.voted=false;r.total=Math.min(d.total,200);r.text=d.text;r.label=clean(d.label)+' · '+(r.i%10+1)+'/10';goal=N;phase++
+ view('dilemo.',r.label,'<h2>'+esc(d.text)+'</h2>',[['yes',()=>submitVote(1)],['no',()=>submitVote(0)],['not telling',()=>submitVote(2),1]])
+ }else if(d.type==='result'&&r.state==='q'&&d.i===r.i&&Array.isArray(d.answers)){
+ let rows=d.answers.slice(0,10).filter(a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>0&&a[0]<=r.count&&[0,1,2].includes(a[1])&&[true,false,null].includes(a[2]))
+ let yes=rows.filter(a=>a[1]===1).length,no=rows.filter(a=>a[1]===0).length,hidden=rows.length-yes-no,same=!hidden&&(!yes||!no)
+ if(same)r.matches++
+ let done=r.i+1>=r.total,pause=r.i%10===9;sky.step(same?1:0);r.state=done?'done':'result';phase++
+ let title=r.count===2?(hidden?'someone’s not telling':same?'you both said '+(yes?'yes':'no'):'you split'):(same?'everyone said '+(yes?'yes':'no'):yes+' yes · '+no+' no'+(hidden?' · '+hidden+' not telling':''))
+ let list=rows.map(([n,v,right])=>'<b>'+esc(who(n))+' · '+['no','yes','not telling'][v]+(right===true?' · read them right':right===false?' · got them wrong':'')+'</b>').join('<br>')
+ let scores=Array.isArray(d.scores)&&duo()?d.scores.slice(0,2).map((x,k)=>esc(who(k+1))+' '+(Number.isInteger(x)?x:0)).join(' · '):''
+ let note=pause||done?(r.count===2?'you matched on '+r.matches+' of '+(r.i+1)+'.':r.matches+' answers everyone agreed on, out of '+(r.i+1)+'.')+(scores?' read each other: '+scores+'.':''):(scores?'read each other: '+scores:'')
+ view('dilemo.',r.label,'<h2>'+title+'</h2><p class=recall>'+esc(r.text)+'</p><p class=shared>'+list+'</p><p>'+note+'</p>',done?[['finish',home]]:r.host?[[pause?'next 10':'next question',askGroup],...(pause?[['finish',home,1]]:[])]:pause?[['leave room',home,1]]:[])
  }
 }
 
@@ -346,7 +322,7 @@ const sky=(()=>{
   if(c)return c
   if(cells.size>900)cells.clear()
   const R=rand(Math.floor(hash(i,j,day)*4294967296)||1)
-  let r=R()<.18?.035+R()*.02:.06+R()*.065,count=r<.06?3:4+Math.floor(R()*4),stars=[]
+  let gap=R()<.45,r=gap?0:R()<.15?.04+R()*.02:.075+R()*.065,count=r<.06?3:4+Math.floor(R()*4),stars=[]
   for(let s=0;s<count;s++)stars.push({a:R()*6.283,d:.4+R()*.45,size:R()<.25?2.4:1+R()*.9,tw:R()*6.283})
   stars.sort((p,q)=>p.a-q.a)
   let lines=[];for(let s=1;s<count-1;s++)lines.push([s-1,s]);if(count>2)lines.push([1+Math.floor(R()*Math.max(1,count-3)),count-1])
@@ -361,9 +337,10 @@ const sky=(()=>{
   let a=hash(seed,77+n,day)*6.283,tx=here.cx+Math.cos(a)*3.4,ty=here.cy+Math.sin(a)*3.4,best=null,bd=1e9
   let ci=Math.round(tx/.44),cj=Math.round(ty/.38)
   for(let i=ci-2;i<=ci+2;i++)for(let j=cj-2;j<=cj+2;j++){let c=cell(i,j);if(c.r<.08)continue;let d=Math.hypot(c.cx-tx,c.cy-ty);if(d<bd){bd=d;best=c}}
-  dest=best||cell(ci,cj);leg=0;legFrom=Math.hypot(dest.cx-here.cx,dest.cy-here.cy)
+  if(!best)for(let k=0;!best&&k<60;k++){let c=cell(ci+k%5-2,cj+Math.floor(k/5)-2);if(c.r>=.06)best=c}
+  dest=best;leg=0;legFrom=Math.hypot(dest.cx-here.cx,dest.cy-here.cy)
  }
- function reset(){let s=cell(seed%5-2,(seed>>>3)%5-2);route=[s];aimFor(s,0);arrived=0;aim={x:s.cx,y:s.cy,z:.55};wide=false}
+ function reset(){let s=null;for(let k=0;!s;k++){let c=cell(seed%5-2+k%3,(seed>>>3)%5-2+Math.floor(k/3));if(c.r>=.06)s=c}route=[s];aimFor(s,0);arrived=0;aim={x:s.cx,y:s.cy,z:.55};wide=false}
  function step(v){
   let here=route[route.length-1],n=route.length
   if(arrived){aimFor(here,n);arrived=0}
@@ -411,7 +388,7 @@ function network(t){
  // gather the constellations in view and move them like wax
  const hw=w/2/k+.3,hh=h/2/k+.3,live=[]
  for(let j=Math.floor((cam.y-hh)/.38);j<=Math.ceil((cam.y+hh)/.38);j++)for(let i=Math.floor((cam.x-hw)/.44)-1;i<=Math.ceil((cam.x+hw)/.44);i++){
-  let b=sky.cell(i,j);if(!far&&!sky.route.includes(b))continue
+  let b=sky.cell(i,j);if(!b.r||(!far&&!sky.route.includes(b)))continue
   let x=b.cx+b.ax*Math.sin(s*6.283/b.tx+b.px),y=b.cy+b.ay*Math.sin(s*6.283/b.ty+b.py)
   live.push({on:sky.route.includes(b),b,x,y,r:b.r*(1+.08*Math.sin(s*.11+b.br)),st:1+.22*Math.sin(s*.07+b.px),w1:s*.09+b.br,w2:s*.06+b.py})
  }
