@@ -23,7 +23,9 @@ export default async req => {
       const tally = getStore({ name: 'tally', consistency: 'strong' })
       for (const a of answers) {
         const key = qid(a[1]), cur = (await tally.get(key, { type: 'json' })) || { t: a[1], c: clean(a[0], 40), m: mode, y: 0, n: 0 }
-        if (a[1].includes('::')) { cur.o = cur.o || {}; cur.o[a[2]] = (cur.o[a[2]] || 0) + 1 } else if (a[2]) cur.y++; else cur.n++
+        const said = typeof a[3] === 'string' && a[3].trim() ? String(a[3]).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 200) : ''
+        if (said) cur.said = (cur.said || []).concat([[name || 'no name', said]]).slice(-100)
+        else if (a[1].includes('::')) { cur.o = cur.o || {}; cur.o[a[2]] = (cur.o[a[2]] || 0) + 1 } else if (a[2]) cur.y++; else cur.n++
         cur.who = (cur.who || []).concat([[name || 'no name', a[2]]]).slice(-60)
         await tally.setJSON(key, cur)
       }
@@ -32,12 +34,12 @@ export default async req => {
     if (okId(b.room)) {
       const key = today + '/r-' + b.room + '-' + (dev || 'x')
       const cur = (await store.get(key, { type: 'json' })) || { name, mode, dev, at, n: 0, answers: [] }
-      cur.answers.push(...answers.map(a => [a[1], a[2]])); cur.n = cur.answers.length; cur.name = name || cur.name
+      cur.answers.push(...answers.map(a => typeof a[3] === 'string' ? [a[1], a[2], a[3].slice(0, 200)] : [a[1], a[2]])); cur.n = cur.answers.length; cur.name = name || cur.name
       await store.setJSON(key, cur)
       return ok({})
     }
     const n = Number.isInteger(b.n) && b.n >= 0 && b.n <= 500 ? b.n : null
-    await store.setJSON(today + '/' + at + '-' + Math.random().toString(36).slice(2, 8), { name, mode, n, dev, at, answers: answers.map(a => [a[1], a[2]]) })
+    await store.setJSON(today + '/' + at + '-' + Math.random().toString(36).slice(2, 8), { name, mode, n, dev, at, answers: answers.map(a => typeof a[3] === 'string' ? [a[1], a[2], a[3].slice(0, 200)] : [a[1], a[2]]) })
     return ok({})
   }
   const k = new URL(req.url).searchParams.get('k') || ''
@@ -66,7 +68,8 @@ export default async req => {
       }))).filter(Boolean)
       qs.push({ t: meta.deck[i][1], votes })
     }
-    return { id, mode: meta.mode, at: meta.at, players: ps.map(p => p.name || 'no name'), qs }
+    const chat = (await rs.get(id + '/chat', { type: 'json' }) || []).map(m => [ps[m[0] - 1]?.name || 'player ' + m[0], m[1]])
+    return { id, mode: meta.mode, at: meta.at, players: ps.map(p => p.name || 'no name'), qs, chat }
   }))).filter(Boolean).sort((a, b) => b.at - a.at).slice(0, 60)
   return ok({ days, crowd, rooms })
 }
