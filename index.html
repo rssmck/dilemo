@@ -340,7 +340,7 @@ function apply(st){
  if(st.i===r.i&&st.k!==r.k&&st.q&&r.state==='q')r.i--
  r.k=st.k||0
  if(st.i>r.i&&st.q)receive({type:'q',i:st.i,label:st.q.label,text:st.q.text,total:st.total})
- if(st.result?.answers&&r.i===st.i&&r.state==='q')receive({type:'result',i:st.i,answers:st.result.answers,scores:st.result.scores})
+ if(st.result?.answers&&r.i===st.i&&r.state==='q')receive({type:'result',i:st.i,answers:st.result.answers,scores:st.result.scores,pick:st.pick})
 }
 async function invite(b){
  let url=room.url,label=room.mode==='with someone'?'after dark':room.mode
@@ -408,7 +408,10 @@ function reveal(r,d){
  let done=r.i+1>=r.total,pause=r.i%10===9;sky.step(same?1:hidden?null:0,r.text);r.state=done?'done':'result';phase++
  let title=r.count===2?(same?'you both said '+(yes?'yes':'no'):'you split'):(same?'everyone said '+(yes?'yes':'no'):yes+' said yes, '+no+' said no')
  let list=rows.map(([n,v,right,t])=>'<p class=shared><b>'+esc(who(n))+'</b>'+['no','yes','not telling'][v]+(right===true?', and called it':right===false?', and got it wrong':'')+(typeof t==='string'&&t?'<br>“'+esc(t.slice(0,120))+'”':'')+'</p>').join('')
- view('dilemo.',r.label,'<h2>'+title+'</h2>'+(modes[r.mode]?.max===2||r.mode==='ridiculous'||r.mode==='wild'?list:''),pause||done?[['see how it went',roomWrapped]]:r.host?[['next question',askGroup]]:[])
+ let pk=!done&&d.pick&&Array.isArray(d.pick.cats)?d.pick:null,mine=pk&&pk.who===r.number
+ // with someone: whoever's turn it is picks what comes next
+ view('dilemo.',r.label,'<h2>'+title+'</h2>'+(modes[r.mode]?.max===2||r.mode==='ridiculous'||r.mode==='wild'?list:'')+(pk?'<p class=cat style="margin-top:22px">'+(mine?'your pick':esc(who(pk.who))+' is picking')+'</p>'+(mine?'<div class=chips>'+pk.cats.map(c=>'<button class=on>'+esc(String(c).slice(0,40))+'</button>').join('')+'</div>':''):''),pause?[['see how it went',roomWrapped]]:done?[['see how it went',roomWrapped]]:pk?[]:r.host?[['next question',askGroup]]:[])
+ if(mine)$('.chips').querySelectorAll('button').forEach((b,k)=>b.onclick=()=>{if(b.dataset.sent)return;b.dataset.sent=1;b.style.textDecoration='underline';api({op:'pick',id:r.id,pid:r.pid,cat:pk.cats[k]}).then(st=>room===r&&apply(st)).catch(()=>{delete b.dataset.sent})})
 }
 function roomWrapped(){
  let r=room;if(!r)return
