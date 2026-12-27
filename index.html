@@ -95,7 +95,7 @@ function tomorrow(){
 setInterval(()=>{let el=$('#tomorrow');if(el)el.textContent=tomorrow()},1000)
 function shuffled(arr,seed){let rnd=rand(seed),out=arr.slice();for(let i=out.length-1;i;i--){let j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
 function rules(){
- view('dilemo.',date,'<h2>20 seconds. +4 for every answer.</h2>',[[get(stamp)===null?'play daily':'today',daily],['back',home,1]])
+ view('dilemo.',date,'<h2>how to play</h2><p>daily: you get 20 seconds. every answer adds 4. yes or no, as fast as you can. everyone gets the same questions, so see how far you get.</p><p>together: one phone each. in twos you guess what the other said, then see. in groups of three or more you only see the split, never who said what.</p><p>after dark: the same, for adults.</p>',[[get(stamp)===null?'play daily':'today',daily],['back',home,1]])
 }
 function daily(){
  if(Date.now()>=(day+1)*86400000)return location.reload()
