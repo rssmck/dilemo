@@ -1,15 +1,15 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#c597f5"><title>dilemo. the game of human instinct</title><meta name=description content="ten questions you’d never answer out loud. answer honestly, then guess what everyone else said."><meta property=og:title content="dilemo. the game of human instinct"><meta property=og:description content="ten questions you’d never answer out loud. answer honestly, then guess what everyone else said."><meta property=og:url content="https://dilemo.netlify.app/"><meta property=og:type content=website><meta name=twitter:card content=summary><link rel=icon href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23c69afa%22/%3E%3Ctext x=%2214%22 y=%2246%22 font-family=%22Arial%22 font-weight=%22700%22 font-size=%2240%22 fill=%22%2320182a%22%3Ed.%3C/text%3E%3C/svg%3E">
 <style>
-@font-face{font-family:'space mono';src:url(fonts/SpaceMono-Regular.ttf) format('truetype');font-weight:400;font-display:swap}@font-face{font-family:'space mono';src:url(fonts/SpaceMono-Bold.ttf) format('truetype');font-weight:700;font-display:swap}
-*{box-sizing:border-box}body{margin:0;background:#201925;color:#20182a;font:15px 'space mono',ui-monospace,monospace;letter-spacing:-.02em}main{--sky:#c69afa;width:min(100%,540px);margin:auto;background:var(--sky);height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;position:relative}
+
+*{box-sizing:border-box}body{margin:0;background:#201925;color:#20182a;font:16px Arial,'Helvetica Neue',Helvetica,sans-serif;letter-spacing:-.035em}main{--sky:#c69afa;width:min(100%,540px);margin:auto;background:var(--sky);height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;position:relative}
 header,section{padding:0 6%;position:relative}header,.row,button{display:flex;align-items:center;justify-content:space-between;gap:8px}
 header{height:clamp(48px,8dvh,72px);font-size:15px;flex:none}
 button{background:transparent;color:inherit;font:inherit;letter-spacing:inherit;border:none;padding:0;text-align:left;cursor:pointer;touch-action:manipulation;min-height:42px}
 header button{font-weight:700;font-size:25px;letter-spacing:-.08em}header .link{font-size:15px;font-weight:400;letter-spacing:-.025em;text-decoration:underline;text-underline-offset:3px}
 figure{margin:0;flex:1;position:relative;min-height:0;margin:0 4%;clip-path:inset(0 round 5px)}
 canvas{width:100%;height:100%;position:absolute}section{padding-bottom:clamp(12px,3.6dvh,32px)}
-h1,h2,p{margin:0}h1{font-size:min(17.5vw,11dvh,96px);letter-spacing:-.09em;margin-left:-.04em;line-height:1}
-h2{font:normal min(6.6vw,3.8dvh,30px)/1.18 'space mono',ui-monospace,monospace;letter-spacing:-.04em;text-wrap:pretty}p{font-size:clamp(15px,2dvh,18px);line-height:1.32;max-width:38ch;margin:12px 0 0;letter-spacing:-.023em}
+h1,h2,p{margin:0}h1{font-size:min(26vw,14dvh,138px);letter-spacing:-.075em;margin-left:-.05em;line-height:.98}
+h2{font:normal min(8.4vw,4.6dvh,40px)/1.08 Arial,'Helvetica Neue',Helvetica,sans-serif;letter-spacing:-.05em;text-wrap:pretty}p{font-size:clamp(15px,2dvh,18px);line-height:1.32;max-width:38ch;margin:12px 0 0;letter-spacing:-.023em}
 nav{margin-top:clamp(14px,3.6dvh,34px)}nav button{width:100%;min-height:clamp(50px,7.5dvh,72px);font-size:clamp(18px,2.6dvh,23px);border-top:1px solid;line-height:1.1}
 nav button:last-child{border-bottom:1px solid}button:active{background:#ffffff40}
 nav button.sub{font-size:16px;min-height:clamp(42px,6dvh,58px)}
@@ -319,61 +319,161 @@ function receive(d){
 }
 
 let shape=null
-// The vortex: concentric rings of text, slowly turning, letters dropping out.
-// Each answer pulls you one ring deeper. The question you answered becomes a ring of its
-// own words, turning one way for yes and the other for no, so everyone's pattern differs.
+// The map: an old chart of a mind at night. Matte, grainy, faint contour lines like a survey map,
+// fibres bundled between places like nerve tracts, and soft warm lights where they meet.
+// Every answer lights the next stretch of road: yes and no lead to different places, so no two
+// people end up in the same spot.
 const sky=(()=>{
- let rings,depth=0,view=0,wide=false
-
- function reset(){rings=[];depth=0;wide=false}
- function step(v,text){depth++;rings.push({m:depth,text:String(text||'').toLowerCase().replace(/\s+/g,' ').trim()+' · ',dir:v===1?1:v===0?-1:0,hidden:v===null});wide=false}
- function overview(){if(rings.length)wide=true}
- reset()
- return {reset,step,overview,jump(){view=wide?Math.max(0,depth-rings.length*.82):depth},get target(){return wide?Math.max(0,depth-rings.length*.82):depth},get rings(){return rings},get depth(){return depth},set view(x){view=x},get view(){return view}}
+ let path=[0],wide=false,cam=null
+ return {
+  reset(){path=[0];wide=false},
+  step(v){let m=atlas.get();if(!m)return path.push(path.length);let at=path[path.length-1],next=m.route(at,v,path);path.push(next);wide=false;this.grown=performance.now()},
+  overview(){wide=true},
+  get path(){return path},get wide(){return wide},
+  get cam(){return cam},set cam(x){cam=x}
+ }
 })()
-const brand='the game of human instinct · '
-const hashi=(a,b)=>{let h=Math.imul(a*2654435761^b*1597334677,2246822519);return ((h^(h>>>15))>>>0)/4294967296}
-let fontReady=false
-document.fonts?.load('16px "space mono"').then(()=>{fontReady=true;scene++}).catch(()=>{})
-function network(t){c.width=c.width;return
+const atlas=(()=>{
+ let map=null,key=''
+ function build(w,h){
+  const r=rand(day*7919+17),WW=w*2.6,HH=h*2.6,ox=-w*.8,oy=-h*.8
+  // a smooth landscape: lights gather where it's high, contour lines trace it like an old survey
+  const waves=Array.from({length:7},()=>[r()*6.28,(.6+r()*2.2)/Math.min(w,h),(.6+r()*2.2)/Math.min(w,h),r()*6.28,.4+r()*.6])
+  const field=(x,y)=>{let v=0;for(let [a,fx,fy,p,amp] of waves){let ca=Math.cos(a),sa=Math.sin(a);v+=amp*Math.sin((x*ca-y*sa)*fx*3+p)*Math.cos((x*sa+y*ca)*fy*3-p)}return v/2.6}
+  const nodes=[],gap=Math.min(w,h)*.068
+  for(let k=0;k<5000&&nodes.length<380;k++){
+   let x=ox+r()*WW,y=oy+r()*HH,f=field(x,y)
+   if(r()>.12+Math.max(0,f+.25)*1.3)continue
+   if(nodes.some(n=>Math.hypot(n.x-x,n.y-y)<gap*(.75+r()*.6)))continue
+   nodes.push({x,y,f,hue:r(),size:.5+r()*r()*1.6,blink:r()*6.28,rate:.25+r()*.6,links:[]})
+  }
+  // start in the middle of the view
+  let first=nodes.reduce((b,n)=>Math.hypot(n.x-w*.5,n.y-h*.5)<Math.hypot(b.x-w*.5,b.y-h*.5)?n:b,nodes[0]),i0=nodes.indexOf(first);[nodes[0],nodes[i0]]=[nodes[i0],nodes[0]]
+  const edges=[]
+  nodes.forEach((n,i)=>{
+   let near=nodes.map((m,j)=>[Math.hypot(m.x-n.x,m.y-n.y),j]).filter(a=>a[1]!==i).sort((a,b)=>a[0]-b[0])
+   let take=2+Math.floor(r()*2.5)
+   for(let [dist,j] of near.slice(0,take)){if(dist>gap*3.4)break;if(!n.links.includes(j)){n.links.push(j);nodes[j].links.push(i);edges.push([i,j,r()])}}
+  })
+  // a few long tracts between distant regions
+  for(let k=0;k<14;k++){let i=Math.floor(r()*nodes.length),j=Math.floor(r()*nodes.length),a=nodes[i],b=nodes[j],dd=Math.hypot(a.x-b.x,a.y-b.y);if(i!==j&&dd>gap*4&&dd<gap*9){a.links.push(j);b.links.push(i);edges.push([i,j,r(),1])}}
+  const curve=(e)=>{let a=nodes[e[0]],b=nodes[e[1]],mx=(a.x+b.x)/2,my=(a.y+b.y)/2,dx=b.x-a.x,dy=b.y-a.y,bend=(e[2]-.5)*.38;return [a.x,a.y,mx-dy*bend,my+dx*bend,b.x,b.y]}
+  // paint everything that never moves once, onto a big sheet
+  const q=Math.min(devicePixelRatio||1,1.5),sheet=document.createElement('canvas');sheet.width=Math.round(WW*q);sheet.height=Math.round(HH*q)
+  const s=sheet.getContext('2d');s.setTransform(q,0,0,q,-ox*q,-oy*q)
+  let bg=s.createRadialGradient(w*.5,h*.45,0,w*.5,h*.45,Math.max(WW,HH)*.6);bg.addColorStop(0,'#3a3140');bg.addColorStop(.5,'#2c2532');bg.addColorStop(1,'#1d1a22')
+  s.fillStyle=bg;s.fillRect(ox,oy,WW,HH)
+  // soft land masses: warmer where the field is high
+  for(let k=0;k<70;k++){let x=ox+r()*WW,y=oy+r()*HH,f=field(x,y);if(f<.05)continue;let R=gap*(2+r()*4),gr=s.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,'rgba(196,140,120,'+(.05*f+.02).toFixed(3)+')');gr.addColorStop(1,'rgba(196,140,120,0)');s.fillStyle=gr;s.fillRect(x-R,y-R,R*2,R*2)}
+  // survey lines: contour rings of the landscape, dotted, very faint
+  const cell=gap*.42,cols=Math.ceil(WW/cell)+1,rows=Math.ceil(HH/cell)+1,F=new Float32Array(cols*rows)
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)F[y*cols+x]=field(ox+x*cell,oy+y*cell)
+  s.lineWidth=.6;s.lineCap='round'
+  for(let lv=-.6;lv<=.9;lv+=.15){
+   s.strokeStyle='rgba(232,214,196,'+(lv>0?.16:.09)+')';s.setLineDash(lv>0?[1,3.2]:[.5,5]);s.beginPath()
+   for(let y=0;y<rows-1;y++)for(let x=0;x<cols-1;x++){
+    let a=F[y*cols+x]-lv,b=F[y*cols+x+1]-lv,c2=F[(y+1)*cols+x+1]-lv,d2=F[(y+1)*cols+x]-lv,pts=[]
+    const e=(p,qq,x1,y1,x2,y2)=>{if((p>0)!==(qq>0)){let t=p/(p-qq);pts.push([ox+(x1+(x2-x1)*t)*cell,oy+(y1+(y2-y1)*t)*cell])}}
+    e(a,b,x,y,x+1,y);e(b,c2,x+1,y,x+1,y+1);e(c2,d2,x+1,y+1,x,y+1);e(d2,a,x,y+1,x,y)
+    if(pts.length>=2){s.moveTo(pts[0][0],pts[0][1]);s.lineTo(pts[1][0],pts[1][1])}
+    if(pts.length===4){s.moveTo(pts[2][0],pts[2][1]);s.lineTo(pts[3][0],pts[3][1])}
+   }
+   s.stroke()
+  }
+  s.setLineDash([])
+  // the old chart's grid: a few long meridians, barely there
+  s.strokeStyle='rgba(232,214,196,.07)';s.lineWidth=.5;s.setLineDash([2,6])
+  for(let k=-4;k<=4;k++){s.beginPath();s.ellipse(w*.5,h*.5,Math.abs(k)*w*.22+1,HH,0,0,6.283);s.stroke()}
+  for(let k=-5;k<=5;k++){s.beginPath();s.moveTo(ox,h*.5+k*h*.3);s.bezierCurveTo(ox+WW*.33,h*.5+k*h*.3-h*.08*k,ox+WW*.66,h*.5+k*h*.3-h*.08*k,ox+WW,h*.5+k*h*.3);s.stroke()}
+  s.setLineDash([])
+  // tracts: thousands of fine lines flowing around the landscape, like a scan of nerve fibres
+  const tint=['236,220,200','244,194,124','168,191,216','184,201,156','233,161,137']
+  for(let k=0;k<1100;k++){
+   let x=ox+r()*WW,y=oy+r()*HH,f0=field(x,y);if(r()>.25+Math.max(0,f0+.3))continue
+   let col=tint[r()<.6?0:1+Math.floor(r()*4)],steps=30+Math.floor(r()*70),st=gap*.09,dir=r()<.5?1:-1
+   s.strokeStyle='rgba('+col+','+(.03+r()*.05).toFixed(3)+')';s.lineWidth=.25+r()*.35;s.beginPath();s.moveTo(x,y)
+   for(let i=0;i<steps;i++){let e2=.5,fx=(field(x+e2,y)-field(x-e2,y)),fy=(field(x,y+e2)-field(x,y-e2)),m2=Math.hypot(fx,fy)||1e-6;x+=-fy/m2*st*dir;y+=fx/m2*st*dir;s.lineTo(x,y)}
+   s.stroke()
+  }
+  // fibres: every connection is a loose bundle of fine strands, like nerve tracts
+  for(let e of edges){
+   let [x1,y1,cx,cy,x2,y2]=curve(e),n=e[3]?14:7+Math.floor(e[2]*9),len=Math.hypot(x2-x1,y2-y1)
+   for(let k=0;k<n;k++){
+    let j=(r()-.5)*len*.22,j2=(r()-.5)*gap*.12
+    s.strokeStyle='rgba(236,220,200,'+(e[3]?.03:.035+r()*.045).toFixed(3)+')';s.lineWidth=.3+r()*.45
+    s.beginPath();s.moveTo(x1+j2,y1-j2);s.quadraticCurveTo(cx+j,cy-j,x2-j2,y2+j2);s.stroke()
+   }
+  }
+  // little tendrils reaching out of each place
+  for(let n of nodes){let t=2+Math.floor(r()*4);for(let k=0;k<t;k++){let a=r()*6.283,L=gap*(.25+r()*.55),bx=n.x+Math.cos(a)*L,by=n.y+Math.sin(a)*L,ca=a+(r()-.5)*1.4;s.strokeStyle='rgba(236,220,200,.06)';s.lineWidth=.4;s.beginPath();s.moveTo(n.x,n.y);s.quadraticCurveTo(n.x+Math.cos(ca)*L*.6,n.y+Math.sin(ca)*L*.6,bx,by);s.stroke()}}
+  // grain, baked in so it costs nothing per frame
+  const gw=sheet.width,gh=sheet.height,img=s.getImageData(0,0,gw,gh),px=img.data
+  for(let k=0;k<px.length;k+=4){let v=(r()-.5)*26;px[k]+=v;px[k+1]+=v;px[k+2]+=v}
+  s.putImageData(img,0,0)
+  // light sprites: a soft halo and a small hot centre, muted like old bulbs
+  const tones=['#f4c27c','#f4c27c','#f4c27c','#e9a189','#f1dcae','#b8c99c','#a8bfd8'],sprites=tones.map(col=>{let c3=document.createElement('canvas');c3.width=c3.height=64;let x=c3.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,col);gr.addColorStop(.12,col+'cc');gr.addColorStop(.3,col+'40');gr.addColorStop(1,col+'00');x.fillStyle=gr;x.fillRect(0,0,64,64);return c3})
+  const grain=document.createElement('canvas');grain.width=grain.height=128;{let x=grain.getContext('2d'),im=x.createImageData(128,128);for(let k=0;k<im.data.length;k+=4){let v=r()*255;im.data[k]=im.data[k+1]=im.data[k+2]=v;im.data[k+3]=18}x.putImageData(im,0,0)}
+  const grainFill=g.createPattern(grain,'repeat')
+  const specks=[];for(let k=0;k<900&&specks.length<520;k++){let x=ox+r()*WW,y=oy+r()*HH;if(r()>.1+Math.max(0,field(x,y)+.2))continue;specks.push({x,y,hue:r(),blink:r()*6.28,rate:.4+r()*1.2,size:.6+r()*1.2})}
+  return {specks,grainFill,nodes,edges,curve,sheet,q,ox,oy,WW,HH,sprites,tones,grain,gap,w,h,
+   route(at,v,path){
+    // yes and no each have their own way out of every place, picked the same for everyone
+    let n=nodes[at],opts=n.links.filter(j=>!path.includes(j));if(!opts.length)opts=n.links.slice();if(!opts.length)return at
+    opts.sort((a,b)=>Math.atan2(nodes[a].y-n.y,nodes[a].x-n.x)-Math.atan2(nodes[b].y-n.y,nodes[b].x-n.x))
+    return v?opts[0]:opts[opts.length-1]
+   }}
+ }
+ return {get(){return map},ensure(w,h){let k=''+day;if(k!==key){key=k;map=build(w,h)}return map}}
+})()
+function network(t){
  const w=c.clientWidth,h=c.clientHeight
  if(w<1||h<1)return
  const d=Math.min(devicePixelRatio||1,2),W=Math.round(w*d),H=Math.round(h*d)
  if(c.width!==W||c.height!==H){c.width=W;c.height=H}
- g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)
- const s=reduce?0:t/1000,ink='#24192c',G=1.3,r0=Math.min(w,h)*.3,diag=Math.hypot(w,h)
- sky.view=reduce?sky.target:sky.view+(sky.target-sky.view)*.04
- const z=sky.view,font=fontReady?'"space mono",monospace':'monospace'
- g.fillStyle=ink;g.strokeStyle=ink;g.textAlign='center';g.textBaseline='middle'
- // ring m sits at radius r0*G^(z-m): rings ahead of you are small at the centre and flow outward as you go deeper
- const mLo=Math.floor(z-Math.log(diag/r0)/Math.log(G))-1,mHi=Math.ceil(z+Math.log(r0/3)/Math.log(G))
- const byM=new Map(sky.rings.map(x=>[x.m,x]))
- for(let m=mHi;m>=mLo;m--){
-  const R=r0*Math.pow(G,z-m);if(R<3||R>diag)continue
-  // rings drift off-centre as they grow, which gives the tunnel its depth
-  const cx=w*.5+R*.09,cy=h*.47+R*.06,mine=byM.get(m),ahead=m>sky.depth
-  // a faint dotted ring between text rings
-  const Rd=R*Math.sqrt(G),dots=Math.max(24,Math.round(Rd*6.283/7))
-  g.globalAlpha=.16;for(let k=0;k<dots;k++){let a=k/dots*6.283;g.fillRect(cx+Math.cos(a)*Rd-.5,cy+Math.sin(a)*Rd-.5,1,1)}
-  const size=Math.max(4,R*.1);if(size<5)continue
-  const text=mine?mine.text:brand,adv=size*.62,slots=Math.floor(R*6.283/adv)
-  if(slots<8)continue
-  const dir=mine?mine.dir:(m%2?1:-1),speed=mine?(mine.dir?.05:.012):.02
-  const rot=dir*s*speed*Math.min(1.6,60/R+.4)+hashi(m,7)*6.283
-  // letters drop out and come back slowly: a lot on rings ahead, a little on yours, most on "not telling"
-  const loss=mine?(mine.hidden?.72:.04):ahead?.22:.38
-  g.font=size.toFixed(1)+'px '+font;g.globalAlpha=mine?(m===sky.depth?.95:.78):ahead?.5:.3
-  for(let k=0;k<slots;k++){
-   const ch=text[k%text.length];if(ch===' ')continue
-   const flick=hashi(m*977+k,Math.floor(s*.35+hashi(k,m)*7));if(flick<loss)continue
-   const a=rot+k/slots*6.283,x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R
-   if(x<-size||y<-size||x>w+size||y>h+size)continue
-   g.setTransform(d*Math.cos(a+1.5708),d*Math.sin(a+1.5708),-d*Math.sin(a+1.5708),d*Math.cos(a+1.5708),x*d,y*d)
-   g.fillText(ch,0,0)
+ const m=atlas.ensure(w,h),s=reduce?0:t/1000,path=sky.path,N2=m.nodes
+ // where the camera wants to be: on your latest light, or pulled back to show your whole route
+ let pts=path.map(i=>N2[i]).filter(Boolean);if(!pts.length)pts=[N2[0]]
+ let tx,ty,tz
+ if(sky.wide&&pts.length>1){let xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);tx=(x0+x1)/2;ty=(y0+y1)/2;tz=Math.min(1.1,Math.max(.45,Math.min(w*.7/(x1-x0+1),h*.7/(y1-y0+1))))}
+ else{let p=pts[pts.length-1];tx=p.x;ty=p.y;tz=1.25}
+ let cam=sky.cam;if(!cam||reduce)cam=sky.cam={x:tx,y:ty,z:tz}
+ cam.x+=(tx-cam.x)*.035;cam.y+=(ty-cam.y)*.035;cam.z+=(tz-cam.z)*.03
+ // a slow drift, like breathing, so the map is never quite still
+ const dx=Math.sin(s*.07)*m.gap*.35,dy=Math.cos(s*.053)*m.gap*.25
+ const z=cam.z,vx=cam.x+dx-w/2/z,vy=cam.y+dy-h/2/z
+ g.setTransform(d,0,0,d,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over'
+ g.fillStyle='#1d1a22';g.fillRect(0,0,w,h)
+ g.drawImage(m.sheet,(vx-m.ox)*m.q,(vy-m.oy)*m.q,w/z*m.q,h/z*m.q,0,0,w,h)
+ const X=x=>(x-vx)*z,Y=y=>(y-vy)*z
+ // your route: the fibres you've travelled glow like a lit wire
+ g.globalCompositeOperation='lighter';g.lineCap='round'
+ for(let k=1;k<path.length;k++){
+  let a=N2[path[k-1]],b=N2[path[k]];if(a===b)continue
+  let e=m.edges.find(e=>(e[0]===path[k-1]&&e[1]===path[k])||(e[1]===path[k-1]&&e[0]===path[k]))||[path[k-1],path[k],.5]
+  let [x1,y1,cx,cy,x2,y2]=m.curve(e);if(e[0]!==path[k-1])[x1,y1,x2,y2]=[x2,y2,x1,y1]
+  let latest=k===path.length-1,grow=latest&&!reduce?Math.min(1,(performance.now()-(sky.grown||0))/1400):1
+  for(let [lw,al] of [[5,.05],[2.2,.12],[.8,.55]]){
+   g.strokeStyle='rgba(244,194,124,'+al+')';g.lineWidth=lw*Math.sqrt(z);g.beginPath();g.moveTo(X(x1),Y(y1))
+   let steps=24;for(let i=1;i<=steps*grow;i++){let u=i/steps,v2=1-u;g.lineTo(X(v2*v2*x1+2*v2*u*cx+u*u*x2),Y(v2*v2*y1+2*v2*u*cy+u*u*y2))}
+   g.stroke()
   }
-  g.setTransform(d,0,0,d,0,0)
  }
- g.globalAlpha=1
+ for(let p of m.specks){let x=X(p.x),y=Y(p.y);if(x<-9||y<-9||x>w+9||y>h+9)continue;let tw=.5+.5*Math.sin(s*p.rate+p.blink),R=(2+p.size*2.4)*Math.sqrt(z);g.globalAlpha=.12+.45*tw*tw;g.drawImage(m.sprites[Math.floor(p.hue*m.sprites.length)],x-R,y-R,R*2,R*2)}
+ // the lights: soft, warm, each breathing at its own pace; the ones you've visited burn brightest
+ const seen=new Set(path)
+ for(let i=0;i<N2.length;i++){
+  let n=N2[i],x=X(n.x),y=Y(n.y);if(x<-40||y<-40||x>w+40||y>h+40)continue
+  let on=seen.has(i),here=i===path[path.length-1],near=(N2[path[path.length-1]]||N2[0]).links.includes(i)
+  let breathe=.55+.45*Math.sin(s*n.rate+n.blink),R=(5+n.size*7)*Math.sqrt(z)*(here?2.1:on?1.5:near?1.15:1)
+  g.globalAlpha=Math.min(1,(here?1:on?.85:near?.5+.2*breathe:.18+.32*breathe*(n.f>0?1:.6)))
+  let spr=m.sprites[here||on?0:Math.floor(n.hue*m.sprites.length)];g.drawImage(spr,x-R,y-R,R*2,R*2)
+  if(here){let pulse=(s*.5)%1;g.globalAlpha=(1-pulse)*.35;g.drawImage(spr,x-R*(1+pulse*2),y-R*(1+pulse*2),R*2*(1+pulse*2),R*2*(1+pulse*2))}
+ }
+ g.globalAlpha=1;g.globalCompositeOperation='source-over'
+ // fresh grain over the top so the lights sit in the paper, not on it
+ g.fillStyle=m.grainFill;g.save();g.translate(Math.floor(s*24)%7*9,Math.floor(s*24)%5*13);g.fillRect(-128,-128,w+256,h+256);g.restore()
+ // a soft vignette, like the edge of an old print
+ let vg=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.3,w/2,h/2,Math.hypot(w,h)*.62);vg.addColorStop(0,'rgba(20,16,24,0)');vg.addColorStop(1,'rgba(20,16,24,.55)');g.fillStyle=vg;g.fillRect(0,0,w,h)
 }
 function launch(){let id=location.hash.match(/^#room=([a-zA-Z0-9_-]{12,90})$/);if(id)consent(id[1]);else home()}
 launch()
