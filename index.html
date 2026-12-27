@@ -333,7 +333,8 @@ function apply(st){
  if(st.broken){r.gone=true;return failRoom('someone left. start a new room to carry on.')}
  if(!Array.isArray(st.names))return
  r.names=st.names.slice(0,10).map(clean);r.count=r.names.length;r.number=st.number
- if(st.i===-1&&st.pick){let key='pick'+st.pick.who;if(key!==r.lobbyKey){r.lobbyKey=key;r.state='lobby';showPick(r,st.pick,'')}return}
+ if(st.i===-1&&st.pick){r.lobbyKey='pick';r.state='lobby';if(JSON.stringify(st.pick)!==r.pickKey)showPick(r,st.pick,'');return}
+ if(st.pick&&st.i===r.i&&['result','done'].includes(r.state)&&JSON.stringify(st.pick)!==r.pickKey)showPick(r,st.pick,'')
  if(st.i===-1){let key=r.names.join('|')+'#'+st.number;if(key!==r.lobbyKey){r.lobbyKey=key;receive({type:'lobby',count:r.count,number:st.number,names:r.names,mode:st.mode})}return}
  if(st.i===r.i&&st.k!==r.k&&st.q&&r.state==='q')r.i--
  r.k=st.k||0
@@ -391,7 +392,7 @@ function receive(d){
  r.state='q';r.i=d.i;r.voted=false;r.answered=undefined;r.typing=false;r.total=Math.min(d.total,400);r.text=d.text;r.label=(r.i%10+1)+'/10';goal=N;phase++
  saw(d.text);if(!r.block||r.i%10===0)r.block={n:0,same:0,split:0,splitQ:'',close:null}
  r.T=r.mode==='with someone'?20000:['after dark','ridiculous','wild'].includes(r.mode)?10000:12000;r.deadline=performance.now()+r.T;r.buzz=0
- view('dilemo.',r.label,'<p class=cat>'+esc(String(d.label).slice(0,40))+'</p>'+timer(r.T/1000,'',1)+'<h2>'+esc(d.text)+'</h2>',[...answerBtns(r,submitVote),...(['after dark','with someone','ridiculous','wild'].includes(r.mode)?[['shuffle',b=>{if(r.answered!==undefined)return;b.textContent='…';api({op:'shuffle',id:r.id,pid:r.pid,k:r.k}).then(st=>room===r&&apply(st)).catch(()=>{})},1]]:[])])
+ view('dilemo.',r.label,'<p class=cat>'+esc(String(d.label).slice(0,40))+'</p>'+timer(r.T/1000,'',1)+'<h2>'+esc(d.text)+'</h2>',[...answerBtns(r,submitVote),...(['after dark','ridiculous','wild'].includes(r.mode)?[['shuffle',b=>{if(r.answered!==undefined)return;b.textContent='…';api({op:'shuffle',id:r.id,pid:r.pid,k:r.k}).then(st=>room===r&&apply(st)).catch(()=>{})},1]]:[])])
  let id=r.tick=(r.tick||0)+1;requestAnimationFrame(()=>roomTick(r,id))
  }else if(d.type==='result'&&r.state==='q'&&d.i===r.i&&Array.isArray(d.answers)){
  r.state='reveal'
@@ -414,7 +415,10 @@ function reveal(r,d){
 }
 // with someone: whoever's turn it is picks what the next question is about
 function showPick(r,pk,before){
- let mine=pk.who===r.number
+ let mine=pk.who===r.number,go=op=>b=>{if(b.dataset.sent)return;b.dataset.sent=1;b.textContent='…';api({op,id:r.id,pid:r.pid}).then(st=>room===r&&apply(st)).catch(()=>{delete b.dataset.sent})}
+ r.pickKey=JSON.stringify(pk)
+ // the picker sees the question first, and can send it, shuffle it or pick again
+ if(mine&&Array.isArray(pk.preview))return view('dilemo.',r.mode,'<p class=cat>'+esc(String(pk.preview[0]).slice(0,40))+'</p><h2>'+esc(String(pk.preview[1]).split('::')[0])+'</h2>',[['send it',go('send')],['shuffle',go('reshuffle'),1],['pick again',go('repick'),1]])
  view('dilemo.',r.mode,before+'<p class=cat style="margin-top:'+(before?'22px':'0')+'">'+(mine?'your pick':esc(who(pk.who))+' is picking')+'</p>'+(mine?'<div class=chips>'+pk.cats.map(c=>'<button class=on>'+esc(String(c).slice(0,40))+'</button>').join('')+'</div>':''),[])
  if(mine)$('.chips').querySelectorAll('button').forEach((b,k)=>b.onclick=()=>{if(b.dataset.sent)return;b.dataset.sent=1;b.style.textDecoration='underline';api({op:'pick',id:r.id,pid:r.pid,cat:pk.cats[k]}).then(st=>room===r&&apply(st)).catch(()=>{delete b.dataset.sent})})
 }
