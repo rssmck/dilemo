@@ -368,6 +368,7 @@ const sky=(()=>{
  reset()
  return {cell,cam,get aim(){return aim},get route(){return route},get wide(){return wide},reset,step,overview,jump(){cam.x=aim.x;cam.y=aim.y;cam.snap=1}}
 })()
+const hashBend=(a,b)=>{let h=Math.imul(a.i*73856093^a.j*19349663^b.i*83492791^b.j*2654435761,2246822519);return ((h^(h>>>15))>>>0)/4294967296}
 function network(t){
  const w=c.clientWidth,h=c.clientHeight
  if(w<1||h<1)return
@@ -424,6 +425,19 @@ function network(t){
   g.stroke()}
  // stars sit on the outline itself, so each shape is its own constellation
  const rimStars=live.map((L,i)=>{let outer=rims[i][0];return L.b.stars.map(st=>{let p=outer[Math.round(st.a/6.283*outer.length)%outer.length];return p&&p[3]?[p[0],p[1],st]:null}).filter(Boolean)})
+ // the map: very faint curved dashes from each shape to its two nearest neighbours
+ g.lineWidth=.6;g.globalAlpha=.2*fade*far;g.beginPath()
+ const linked=new Set()
+ live.forEach((A,i)=>{
+  live.map((B,j)=>[Math.hypot(A.x-B.x,A.y-B.y),j]).filter(([dd,j])=>j!==i&&dd<.75).sort((p,q)=>p[0]-q[0]).slice(0,2).forEach(([,j])=>{
+   let key=Math.min(i,j)+'.'+Math.max(i,j);if(linked.has(key)||!rimStars[i].length||!rimStars[j].length)return;linked.add(key)
+   let best=[1e9];for(let p of rimStars[i])for(let q of rimStars[j]){let dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<best[0])best=[dd,p,q]}
+   let [x0,y0]=best[1],[x1,y1]=best[2],bend=(hashBend(A.b,live[j].b)-.5)*.5,cx=(x0+x1)/2+(y1-y0)*bend,cy=(y0+y1)/2-(x1-x0)*bend
+   let parts=Math.max(3,Math.round(best[0]/6))
+   const at=t=>[(1-t)*(1-t)*x0+2*(1-t)*t*cx+t*t*x1,(1-t)*(1-t)*y0+2*(1-t)*t*cy+t*t*y1]
+   for(let m=0;m<parts;m++){let p0=at(m/parts),p1=at((m+.35)/parts);g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1])}
+  })})
+ g.stroke()
  const zs=Math.max(.55,Math.min(1,cam.z*1.2))
  rimStars.forEach((pts,i)=>{let f=live[i].on?1:fade*far;for(let [x,y,st] of pts){
   let glow=(.7+.3*Math.sin(s*.5+st.tw))*f,r=st.size*(size/400+.3)*zs*(live[i].on?1.25:1)
