@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#c597f5"><title>dilemo.</title><meta name=description content="have you ever had that thought too? answer privately, then find out how well you know yourself. a new set every day."><meta property=og:title content="dilemo."><meta property=og:description content="have you ever had that thought too? answer privately, then find out how well you know yourself. a new set every day."><meta property=og:url content="https://dilemo.netlify.app/"><meta property=og:type content=website><meta name=twitter:card content=summary><link rel=icon href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23c69afa%22/%3E%3Ctext x=%2214%22 y=%2246%22 font-family=%22Arial%22 font-weight=%22700%22 font-size=%2240%22 fill=%22%2320182a%22%3Ed.%3C/text%3E%3C/svg%3E">
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#c597f5"><title>dilemo. the game of human instinct</title><meta name=description content="ten questions you’d never answer out loud. answer honestly, then guess what everyone else said."><meta property=og:title content="dilemo. the game of human instinct"><meta property=og:description content="ten questions you’d never answer out loud. answer honestly, then guess what everyone else said."><meta property=og:url content="https://dilemo.netlify.app/"><meta property=og:type content=website><meta name=twitter:card content=summary><link rel=icon href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23c69afa%22/%3E%3Ctext x=%2214%22 y=%2246%22 font-family=%22Arial%22 font-weight=%22700%22 font-size=%2240%22 fill=%22%2320182a%22%3Ed.%3C/text%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#201925;color:#20182a;font:16px Arial,sans-serif;letter-spacing:-.035em}main{--sky:#c69afa;width:min(100%,540px);margin:auto;background:var(--sky);height:100vh;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;position:relative}
 header,section{padding:0 6%;position:relative}header,.row,button{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -112,21 +112,18 @@ function tomorrow(){
 setInterval(()=>{let el=$('#tomorrow');if(el)el.textContent=tomorrow()},1000)
 function shuffled(arr,seed){let rnd=rand(seed),out=arr.slice();for(let i=out.length-1;i;i--){let j=Math.floor(rnd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
 function rules(){
- view('dilemo.',date,'<h2>which one made you hesitate?</h2><p>answer two questions honestly, then pick the one you took longer over. the clock runs while the question is on screen.</p><p>a correct call earns 10. double it to win 20 or lose 10. a tie pays 10.</p><p>every answer moves you through the sky, so your route is yours alone. nobody can read it back into answers. scores stay on this device. your answers are never saved.</p>',[[get(stamp)===null?'play daily':'today’s score',daily],['back',home,1]])
+ view('dilemo.',date,'<h2>can you read the room?</h2><p>answer each question honestly. then guess how most people answered it.</p><p>10 points every time you read the room. 100 is perfect.</p><p>every answer moves you through the sky, so your route is yours alone. nobody can read it back into answers. scores stay on this device. your answers are never saved.</p>',[[get(stamp)===null?'play daily':'today’s score',daily],['back',home,1]])
 }
 function daily(){
  if(Date.now()>=(day+1)*86400000)return location.reload()
  if(get(stamp)!==null){mode='daily';historyRows=[];round=0;return recap()}
- view('dilemo.',date,'<h2>can you catch yourself hesitating?</h2><p>answer two questions. then call which one took you longer. you’ll get five calls.</p><p>win 10 for a correct call, or double it and risk 10. be honest. it only works if you are.</p>',[['start',()=>startSet(0)],['back',home,1]])
+ view('dilemo.',date,'<h2>can you read the room?</h2><p>ten questions. answer honestly, then guess what most people said.</p><p>10 points for every right read. be honest: the sky only means something if you are.</p>',[['start',()=>startSet(0)],['back',home,1]])
 }
 function questionSet(d,n){
  // Three rotating sets give consecutive days entirely different questions.
  let half=(d%3)*100,slot=(Math.floor(d/3)%10+n)%10
  let cards=shuffled(confessions,531).slice(half+slot*10,half+slot*10+10)
- let sorted=cards.sort((a,b)=>a[1].length-b[1].length)
- let pairs=[]
- for(let i=0;i<10;i+=2)pairs.push(shuffled(sorted.slice(i,i+2),d*153+i))
- return shuffled(pairs,d+529).flat()
+ return shuffled(cards,d*153+529)
 }
 function startSet(n){
  if(Date.now()>=(day+1)*86400000)return location.reload()
@@ -139,15 +136,24 @@ document.addEventListener('visibilitychange',()=>{
  else if(pausedAt!==null){startedAt+=performance.now()-pausedAt;pausedAt=null}
 })
 function soloGame(){return mode==='daily'||mode==='extra'}
-function nextSolo(){
- clearTimeout(moveTimer);index++
- if(index%2===0)callScreen(false);else ask()
+// the crowd: a starting estimate per question (share saying yes) that real votes will take over
+const crowdBands='443344324431543241324425433225344134252345345242544544324344454333334424445443545445543444544433434543323344445335444345345324233422331342435433233353434243443344334433345342343443454433444544343245433344332324324424343224433354344344344435444232424434434445324331345443244334333434425343543443433434'
+function crowd(q){let i=confessions.indexOf(q),n=Number(crowdBands[i])||3,j=rand(i*7919+13)();return Math.round([12,28,50,70,86][n-1]+(j-.5)*14)}
+function guessRoom(v){
+ clearTimeout(moveTimer)
+ view('dilemo.',points+' / 100','<div class=row><span>question '+(index+1)+' of 10</span></div><h2>and most people?</h2><p class=recall>'+qs[index][1]+'</p>',[['most said yes',()=>reveal(v,1)],['most said no',()=>reveal(v,0)]])
+}
+function reveal(v,guess){
+ let pct=crowd(qs[index]),right=pct===50||guess===(pct>50?1:0)
+ if(right){points+=10;wins++}marks.push(right?'hit':'miss')
+ let mine=v?pct:100-pct
+ view('dilemo.',points+' / 100','<div class=row><span>question '+(index+1)+' of 10</span><b>'+(right?'+10':'+0')+'</b></div><h2>'+pct+'% said yes</h2><div class=track><i style="width:'+pct+'%"></i></div><p>'+(right?'you read the room.':'the room surprised you.')+' you’re with the '+mine+'% who said '+(v?'yes':'no')+'.</p>',[[index===9?'see results':'next question',()=>{index++;if(index===10){record();result()}else ask()}]])
 }
 function ask(){
  let head=mode==='after dark'||mode==='together'?adult[pack][0]:mode==='extra'?'round '+(round+1):mode
  let label=group?'player '+(player+1):soloGame()?'question '+(index+1)+' of 10':'private round'
  view('dilemo.',head+' · '+(index+1)+'/10','<div class=row><span>'+label+'</span>'+(soloGame()?'<span>'+points+' / 100</span>':'')+'</div><h2>'+(soloGame()?qs[index][1]:qs[index])+'</h2>',[['yes',()=>pick(1)],['no',()=>pick(0)],...(soloGame()?[]:[['not telling',()=>pick(null),1]])])
- shape=soloGame()?[index%2?1:.55,index%2?.55:1,false]:[index+1,10-index,false];startedAt=performance.now();pausedAt=null;watching=soloGame()
+ startedAt=performance.now();pausedAt=null;watching=soloGame()
 }
 function pick(v){
  watching=false
@@ -160,23 +166,8 @@ function pick(v){
  answers.push(v);sky.step(v);goal=N*Math.pow(.5,index+1);phase+=v===null?.3:v?1.4:-1.4
  historyRows.push({v,ms:Math.max(1,Math.round((performance.now()-startedAt)/100))})
  locked=true;$('nav').children[v===null?2:1-v].classList.add('chosen')
- moveTimer=setTimeout(()=>{locked=false;if(soloGame())return nextSolo();index++
- if(soloGame()&&index%2===0)return callScreen(false)
+ moveTimer=setTimeout(()=>{locked=false;if(soloGame())return guessRoom(v);index++
  if(index===10)result();else ask()},reduce?65:230)
-}
-function callScreen(risk){
- let a=index-2,b=index-1
- view('dilemo.',points+' / 100','<div class=row><span>call '+index/2+' of 5</span><span>'+(risk?(points?'win 20 or lose 10':'win 20'):'win 10')+'</span></div><h2>which one took you longer to answer?</h2><p class=recall>1 · '+qs[a][1]+'</p><p class=recall>2 · '+qs[b][1]+'</p>',[['the first one',()=>settle(a,risk)],['the second one',()=>settle(b,risk)],[risk?'back to 10 points':points?'double it · risk 10':'double it · nothing to lose',()=>callScreen(!risk),1]])
- shape=[1,1,risk]
-}
-function settle(choice,risk){
- let i=index-2,j=index-1,x=historyRows[i].ms,y=historyRows[j].ms,tie=x===y,right=choice===(x>y?i:j)
- let change=tie?10:right?risk?20:10:risk?-Math.min(10,points):0
- points+=change;marks.push(tie?'tie':right?'hit':'miss');if(!tie&&right)wins++
- let bars=[i,j].map((k,n)=>'<div class=bar><span>'+(n?'second':'first')+' question</span><b>'+(historyRows[k].ms/10).toFixed(1)+'s</b></div><div class=track><i style="width:'+100*historyRows[k].ms/Math.max(x,y)+'%"></i></div>').join('')
- let title=tie?'dead heat.':right?'you got it.':'the other one.'
- view('dilemo.',points+' / 100','<div class=row><span>call '+index/2+' of 5</span><b>'+(change>0?'+':'')+change+'</b></div><h2>'+title+'</h2>'+bars,[[index===10?'see results':'next pair',()=>index===10?result():ask()]])
- shape=[x,y,tie||right];if(index===10)record()
 }
 function record(){
  let key=stamp+'.score.'+round
@@ -189,7 +180,7 @@ function recap(){
  let n=progress(),dailyScore=Number(get(stamp)),r=JSON.parse(get(stamp+'.score.'+round)||'null')||{points:dailyScore,wins:0,marks:[]}
  first=dailyScore
  let track='<div class=marks>'+r.marks.map(m=>'<i class="'+m+'"></i>').join('')+'</div>'
- view('dilemo.',date,'<div class=row><span>'+(round?'round '+(round+1):'daily')+'</span><span>'+n*10+' / 100 today</span></div><h2>'+r.points+' / 100</h2>'+track+'<p>'+r.wins+' correct calls'+(r.marks.includes('tie')?' · '+r.marks.filter(x=>x==='tie').length+' tied':'')+(round?' · daily score '+first:'')+'</p><p id=tomorrow>'+tomorrow()+'</p>',[...(n<10?[['play again · next 10',()=>startSet(n)]]:[]),['share daily score',share,1],...(historyRows.length?[['review privately',()=>review(0),1]]:[]),['home',home,1]])
+ view('dilemo.',date,'<div class=row><span>'+(round?'round '+(round+1):'daily')+'</span><span>'+n*10+' / 100 today</span></div><h2>'+r.points+' / 100</h2>'+track+'<p>you read the room '+r.wins+' times out of 10'+(round?' · daily score '+first:'')+'</p>',[...(n<10?[['play again · next 10',()=>startSet(n)]]:[]),['share daily score',share,1],...(historyRows.length?[['review privately',()=>review(0),1]]:[]),['home',home,1]])
  shape=[r.points,100-r.points,r.points>=60]
 }
 function permission(v,cb){
@@ -223,11 +214,12 @@ function review(i){
  view('dilemo.',(i+1)+'/10','<h2>'+q[0]+'</h2><p>'+(r.v===null?'not telling':q[r.v?1:2])+'</p>',[['next',()=>review((i+1)%10)],['back to results',result,1]])
 }
 async function share(b){
- let text='dilemo. '+date+'\n'+first+'/100 · how well do you know your own hesitation?\nhttps://dilemo.netlify.app/'
+ let text='dilemo. '+date+'\n'+first+'/100 · how well can you read the room?\nhttps://dilemo.netlify.app/'
  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);b.textContent='copied'}}catch(e){if(e.name!=='AbortError')prompt('copy your score',text)}
 }
 </script><script src="peerjs.min.js"></script><script>
 let room=null
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room?.retry)room.retry()})
 function leaveRoom(){
  let r=room;room=null
  if(r){clearTimeout(r.timer);r.votes.clear()
@@ -263,7 +255,11 @@ function connectRoom(id,name=''){
  const end=()=>{if(valid())failRoom('couldn’t reach the room. check your connection and ask the host for a fresh link.')}
  view('dilemo.','after dark','<h2>connecting…</h2>',[['cancel',home]])
  r.timer=setTimeout(end,20000)
- peer.on('error',e=>{if(!valid())return;if(r.i>=0&&e.type==='network')return;end()})
+ // phones drop the matchmaking connection when you switch apps to send the link: reconnect rather than close
+ const retry=()=>{if(valid()&&!peer.destroyed&&peer.disconnected)setTimeout(()=>{if(valid()&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch{}},700)}
+ r.retry=retry
+ peer.on('disconnected',retry)
+ peer.on('error',e=>{if(!valid())return;if(['network','socket-error','socket-closed','server-error','disconnected'].includes(e.type)&&(host||r.state!=='connecting'))return retry();end()})
  peer.on('open',myID=>{
  if(!valid())return
  if(host){clearTimeout(r.timer);r.url=location.href.split('#')[0]+'#room='+myID;lobby()}
@@ -290,7 +286,7 @@ function connectRoom(id,name=''){
 function sendAll(d){for(let link of room.links)link.send(d);receive(d)}
 async function invite(b){
  let url=room.url
- try{if(navigator.share)await navigator.share({title:'dilemo. after dark',url});else{await navigator.clipboard.writeText(url);b.textContent='link copied'}}catch(e){if(e.name!=='AbortError')prompt('copy this link',url)}
+ try{if(navigator.share)await navigator.share({title:'dilemo. after dark',text:'join my dilemo room. the game of human instinct, after dark.',url});else{await navigator.clipboard.writeText(url);b.textContent='link copied'}}catch(e){if(e.name!=='AbortError')prompt('copy this link',url)}
 }
 function lobby(){let i=1,names=[room.myName];room.number=1;for(let link of room.links){link.number=++i;names.push(link.name||'')}
  i=1;for(let link of room.links)link.send({type:'lobby',count:room.count,number:++i,names});receive({type:'lobby',count:room.count,number:1,names})}
