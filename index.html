@@ -62,8 +62,9 @@ let first;let mode,qs,index,answers,historyRows,points,group,player,ballots,size
 function view(title,right,body,buttons,action){
  shape=null;let header=$('header')
  header.innerHTML='<button></button><span></span>'
- let back=header.firstChild;back.textContent=title;back.onclick=home
- if(title!=='dilemo.')back.className='link'
+ // every screen but home has a clear way back to the menu; in a room it asks first
+ let back=header.firstChild;back.textContent=title==='dilemo.'?'menu':title;back.className='link'
+ back.onclick=()=>{if(typeof room!=='undefined'&&room&&back.dataset.sure!=='1'){back.dataset.sure='1';back.textContent=room.host&&room.count>1?'end the room for everyone?':'leave the room?';return}home()}
  if(action){let link=document.createElement('button');link.className='link';link.textContent=right;link.onclick=action;header.lastChild.replaceWith(link)}else header.lastChild.textContent=right
  $('#content').innerHTML=body
  $('nav').replaceChildren()
@@ -322,12 +323,23 @@ const sky=(()=>{
   if(c)return c
   if(cells.size>900)cells.clear()
   const R=rand(Math.floor(hash(i,j,day)*4294967296)||1)
-  let gap=R()<.45,r=gap?0:R()<.15?.04+R()*.02:.075+R()*.065,count=r<.06?3:4+Math.floor(R()*4),stars=[]
-  for(let s=0;s<count;s++)stars.push({a:R()*6.283,d:.4+R()*.45,size:R()<.25?2.4:1+R()*.9,tw:R()*6.283})
-  stars.sort((p,q)=>p.a-q.a)
-  let lines=[];for(let s=1;s<count-1;s++)lines.push([s-1,s]);if(count>2)lines.push([1+Math.floor(R()*Math.max(1,count-3)),count-1])
-  c={i,j,cx:i*.44+(j&1)*.22+(R()-.5)*.14,cy:j*.38+(R()-.5)*.12,r,stars,lines,n:Math.round(40*Math.sqrt(r/.1)),
-   ty:55+R()*55,tx:70+R()*60,py:R()*6.283,px:R()*6.283,ay:.05+R()*.05,ax:.02+R()*.025,br:R()*6.283}
+  let gap=R()<.45,r=gap?0:R()<.15?.045+R()*.02:.075+R()*.06,cx=i*.44+(j&1)*.22+(R()-.5)*.14,cy=j*.38+(R()-.5)*.12
+  // faint field stars fill every cell, mostly tiny, a few brighter
+  let field=Array.from({length:9},()=>[i*.44+(R()-.5)*.44,j*.38+(R()-.5)*.38,.45+1.1*R()**5,.18+.32*R()])
+  let stars=[],edges=[]
+  if(r){
+   let count=r<.06?3+Math.floor(R()*2):5+Math.floor(R()*4),tries=0
+   while(stars.length<count&&tries++<200){let a=R()*6.283,dd=r*1.6*Math.sqrt(R()),x=cx+Math.cos(a)*dd*1.25,y=cy+Math.sin(a)*dd
+    if(stars.every(q=>Math.hypot(q.x-x,q.y-y)>r*.42))stars.push({x,y,m:R()})}
+   stars.sort((a,b)=>b.m-a.m);stars.forEach((st,k)=>st.size=k===0?2.9:st.m>.7?2.1:st.m>.35?1.5:1.05)
+   // join nearest neighbours into a tree, sometimes closing one loop, like a real figure
+   let inT=[0]
+   while(inT.length<stars.length){let best=[1e9]
+    for(let a of inT)for(let b=0;b<stars.length;b++)if(!inT.includes(b)){let dd=Math.hypot(stars[a].x-stars[b].x,stars[a].y-stars[b].y);if(dd<best[0])best=[dd,a,b]}
+    edges.push([best[1],best[2]]);inT.push(best[2])}
+   if(stars.length>4&&R()<.35){let a=stars.length-1,b=Math.floor(R()*(stars.length-2));if(!edges.some(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a)))edges.push([a,b])}
+  }
+  c={i,j,cx,cy,r,stars,edges,field}
   cells.set(key,c);return c
  }
  let route,cam={x:0,y:0,z:1},aim={x:0,y:0,z:1},wide=false
@@ -368,122 +380,77 @@ const sky=(()=>{
  reset()
  return {cell,cam,get dest(){return dest},get arrived(){return arrived},get progress(){return arrived?1:legFrom?1-Math.hypot(dest.cx-route[route.length-1].cx,dest.cy-route[route.length-1].cy)/legFrom:0},get aim(){return aim},get route(){return route},get wide(){return wide},reset,step,overview,jump(){cam.x=aim.x;cam.y=aim.y;cam.snap=1}}
 })()
-const hashBend=(a,b)=>{let h=Math.imul(a.i*73856093^a.j*19349663^b.i*83492791^b.j*2654435761,2246822519);return ((h^(h>>>15))>>>0)/4294967296}
 function network(t){
  const w=c.clientWidth,h=c.clientHeight
  if(w<1||h<1)return
  const d=Math.min(devicePixelRatio||1,2),W=Math.round(w*d),H=Math.round(h*d)
  if(c.width!==W||c.height!==H){c.width=W;c.height=H}
  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)
- const s=t/1000+turn*1.5,size=Math.min(w,h*1.15),ink='#24192c',cam=sky.cam,aim=sky.aim
- let zt=aim.fit?Math.min(1,(w/size-.34)/(aim.fit[0]+.3),(h/size-.34)/(aim.fit[1]+.3)):aim.z
+ const s=t/1000,size=Math.min(w,h*1.15),ink='#24192c',cam=sky.cam,aim=sky.aim
+ let zt=aim.fit?Math.min(1.2,(w/size-.3)/(aim.fit[0]+.3),(h/size-.3)/(aim.fit[1]+.3)):aim.z
  let ease=reduce?1:.045
  if(cam.snap){cam.z=zt;cam.snap=0}
  cam.x+=(aim.x-cam.x)*ease;cam.y+=(aim.y-cam.y)*ease;cam.z+=(zt-cam.z)*ease
- fade+=((sky.wide?.22:1)-fade)*(reduce?1:.05)
-
- // zoomed out, only your route stays: the rest fades, then isn't drawn at all
- const far=Math.max(0,Math.min(1,(cam.z-.35)/.35))
- const k=size*cam.z,X=x=>(x-cam.x)*k+w/2,Y=y=>(y-cam.y)*k+h/2
- // gather the constellations in view and move them like wax
- const hw=w/2/k+.3,hh=h/2/k+.3,live=[]
- for(let j=Math.floor((cam.y-hh)/.38);j<=Math.ceil((cam.y+hh)/.38);j++)for(let i=Math.floor((cam.x-hw)/.44)-1;i<=Math.ceil((cam.x+hw)/.44);i++){
-  let b=sky.cell(i,j);if(!b.r||(!far&&!sky.route.includes(b)))continue
-  let x=b.cx+b.ax*Math.sin(s*6.283/b.tx+b.px),y=b.cy+b.ay*Math.sin(s*6.283/b.ty+b.py)
-  live.push({on:sky.route.includes(b),b,x,y,r:b.r*(1+.08*Math.sin(s*.11+b.br)),st:1+.22*Math.sin(s*.07+b.px),w1:s*.09+b.br,w2:s*.06+b.py})
- }
- for(let A of live){A.near=live.filter(B=>Math.hypot(A.x-B.x,A.y-B.y)<1.75*(A.r+B.r)*1.25)}
- const pull=(b,x,y)=>{let dx=x-b.x,dy=(y-b.y)/b.st;let q0=(dx*dx+dy*dy)/(4*b.r*b.r);if(q0>=1.6)return 0
-  let a=Math.atan2(dy,dx),r=b.r*(1+.13*Math.sin(3*a+b.w1)+.08*Math.sin(2*a-b.w2)),q=(dx*dx+dy*dy)/(2.56*r*r);return q>=1?0:(1-q)*(1-q)/.371}
- function edge(b,a,level){
-  let cx=Math.cos(a),cy=Math.sin(a),f=(x,y)=>{let v=0;for(let o of b.near)v+=pull(o,x,y);return v},hi=b.r*.4,lo
-  while(f(b.x+cx*hi,b.y+cy*hi)>level&&hi<2)hi+=b.r*.12
-  lo=Math.max(0,hi-b.r*.12)
-  for(let n=0;n<12;n++){let mid=(lo+hi)/2;f(b.x+cx*mid,b.y+cy*mid)>level?lo=mid:hi=mid}
-  let px=b.x+cx*lo,py=b.y+cy*lo,mine=pull(b,px,py),own=b.near.every(o=>o===b||pull(o,px,py)<=mine)
-  return [X(px),Y(py),lo*k,own]
- }
+ fade+=((sky.wide?.18:1)-fade)*(reduce?1:.05)
+ const far=Math.max(0,Math.min(1,(cam.z-.35)/.35)),k=size*cam.z
+ // the chart turns very slowly, and is drawn as if printed on a globe
+ const rot=reduce?0:s*.0025+turn*.015,cr=Math.cos(rot),sr=Math.sin(rot),R0=Math.max(w,h)*.95
+ const P=(x,y)=>{let dx=(x-cam.x)*k,dy=(y-cam.y)*k,u=dx*cr-dy*sr,v=dx*sr+dy*cr,f=1+.08*(u*u+v*v)/(R0*R0);return [w/2+u*f,h/2+v*f]}
+ const hw=Math.hypot(w,h)/2/k+.3,i0=Math.floor((cam.x-hw)/.44)-1,i1=Math.ceil((cam.x+hw)/.44)+1,j0=Math.floor((cam.y-hw)/.38)-1,j1=Math.ceil((cam.y+hw)/.38)+1
+ const onRoute=new Set(sky.route)
  g.fillStyle=ink;g.strokeStyle=ink;g.lineCap='butt'
- // dust drifts with the camera at a slower parallax
- const D=rand(91)
- const spread=.55+.55*cam.z
- for(let n=0;n<70;n++){let x=((D()*w*1.6-cam.x*k*.35)%w+w)%w,y=((D()*h*1.6-cam.y*k*.35)%h+h)%h;x=((w/2+(x-w/2)*spread)%w+w)%w;y=((h/2+(y-h/2)*spread)%h+h)%h;let r=D()*.7+.35,p=D()*6.283
-  g.globalAlpha=.14+.1*Math.sin(s*.4+p);g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}
- const body=new Path2D(),dash=(p,q,f)=>{if(!p[3]||!q[3]||Math.hypot(q[0]-p[0],q[1]-p[1])>k*.14)return;g.moveTo(p[0],p[1]);g.lineTo(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f)}
- const rims=live.map(L=>{
-  let n=Math.max(10,Math.round(L.b.n*Math.min(1,cam.z*1.1))),outer=[],inner=[]
-  for(let m=0;m<n;m++){let a=m/n*6.283+L.b.br*.3;outer.push(edge(L,a,1));if(m%2===0&&cam.z>.5)inner.push(edge(L,a,1.9))}
-  outer.forEach(([x,y],m)=>m?body.lineTo(x,y):body.moveTo(x,y));body.closePath()
-  return [outer,inner]
- })
- g.globalAlpha=.04*fade*far;g.fill(body)
- for(let pass of [false,true]){let f=pass?1:fade*far
-  g.lineWidth=1.15;g.globalAlpha=.78*f;g.beginPath()
-  rims.forEach(([outer],i)=>{if(live[i].on===pass)outer.forEach((p,m)=>dash(p,outer[(m+1)%outer.length],.52))})
+ // graticule: faint dashed coordinate lines, dashes fixed to the chart so they never crawl
+ if(far>0){
+  g.lineWidth=.5;g.globalAlpha=.12*fade*far;g.beginPath()
+  const step=7/k,span=.5
+  for(let n=Math.floor((cam.x-hw)/span);n<=Math.ceil((cam.x+hw)/span);n++)for(let y=Math.floor((cam.y-hw)/step)*step;y<cam.y+hw;y+=step*2){let a=P(n*span,y),b=P(n*span,y+step);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}
+  for(let n=Math.floor((cam.y-hw)/span);n<=Math.ceil((cam.y+hw)/span);n++)for(let x=Math.floor((cam.x-hw)/step)*step;x<cam.x+hw;x+=step*2){let a=P(x,n*span),b=P(x+step,n*span);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}
   g.stroke()
-  g.lineWidth=.8;g.globalAlpha=.3*f;g.beginPath()
-  rims.forEach(([,inner],i)=>{if(live[i].on===pass)inner.forEach((p,m)=>{if(p[2]>3)dash(p,inner[(m+1)%inner.length],.3)})})
-  g.stroke()}
- // stars sit on the outline itself, so each shape is its own constellation
- const rimStars=live.map((L,i)=>{let outer=rims[i][0];return L.b.stars.map(st=>{let p=outer[Math.round(st.a/6.283*outer.length)%outer.length];return p&&p[3]?[p[0],p[1],st]:null}).filter(Boolean)})
- // the map: very faint curved dashes from each shape to its two nearest neighbours
- g.lineWidth=.6;g.globalAlpha=.2*fade*far;g.beginPath()
- const linked=new Set()
- live.forEach((A,i)=>{
-  live.map((B,j)=>[Math.hypot(A.x-B.x,A.y-B.y),j]).filter(([dd,j])=>j!==i&&dd<.75).sort((p,q)=>p[0]-q[0]).slice(0,2).forEach(([,j])=>{
-   let key=Math.min(i,j)+'.'+Math.max(i,j);if(linked.has(key)||!rimStars[i].length||!rimStars[j].length)return;linked.add(key)
-   let best=[1e9];for(let p of rimStars[i])for(let q of rimStars[j]){let dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<best[0])best=[dd,p,q]}
-   let [x0,y0]=best[1],[x1,y1]=best[2],bend=(hashBend(A.b,live[j].b)-.5)*.5,cx=(x0+x1)/2+(y1-y0)*bend,cy=(y0+y1)/2-(x1-x0)*bend
-   let parts=Math.max(3,Math.round(best[0]/6))
-   const at=t=>[(1-t)*(1-t)*x0+2*(1-t)*t*cx+t*t*x1,(1-t)*(1-t)*y0+2*(1-t)*t*cy+t*t*y1]
-   for(let m=0;m<parts;m++){let p0=at(m/parts),p1=at((m+.35)/parts);g.moveTo(p0[0],p0[1]);g.lineTo(p1[0],p1[1])}
-  })})
- g.stroke()
- const zs=Math.max(.55,Math.min(1,cam.z*1.2))
- rimStars.forEach((pts,i)=>{let f=live[i].on?1:fade*far;for(let [x,y,st] of pts){
-  let glow=(.7+.3*Math.sin(s*.5+st.tw))*f,r=st.size*(size/400+.3)*zs*(live[i].on?1.25:1)
-  g.globalAlpha=.95*glow;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()
-  if(st.size>2&&cam.z>.5){g.globalAlpha=.45*glow;g.lineWidth=.6;g.beginPath();g.moveTo(x-r*3,y);g.lineTo(x+r*3,y);g.moveTo(x,y-r*3);g.lineTo(x,y+r*3);g.stroke()}
- }})
- // your route: anchored dashes between the constellations you've visited, a bright star at each
- // the destination: a bright pulsing ring that sharpens as you close in, and a faint heading towards it
+ }
+ const cellsInView=[]
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){let b=sky.cell(i,j);if(far>0||onRoute.has(b))cellsInView.push(b)}
+ // field stars
+ if(far>0)for(let b of cellsInView)for(let [x,y,r,a] of b.field){let [px,py]=P(x,y);if(px<-4||py<-4||px>w+4||py>h+4)continue;g.globalAlpha=a*fade*far;g.beginPath();g.arc(px,py,r*Math.max(.7,Math.min(1.1,cam.z)),0,6.283);g.fill()}
+ // constellations: lines stop short of each star, as on a printed chart
+ const zs=Math.max(.6,Math.min(1.1,cam.z*1.1)),pts=new Map()
+ for(let b of cellsInView){if(!b.r)continue;pts.set(b,b.stars.map(st=>{let [x,y]=P(st.x,st.y);return [x,y,st.size*zs]}))}
+ const gapLine=(a,b)=>{let dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ga=a[2]+2.6,gb=b[2]+2.6;if(L<=ga+gb)return;g.moveTo(a[0]+dx*ga/L,a[1]+dy*ga/L);g.lineTo(b[0]-dx*gb/L,b[1]-dy*gb/L)}
+ for(let pass of [false,true]){
+  g.lineWidth=pass?1:.7;g.globalAlpha=pass?.9:.5*fade*far;g.beginPath()
+  for(let [b,q] of pts)if(onRoute.has(b)===pass)for(let [a,c2] of b.edges)gapLine(q[a],q[c2])
+  g.stroke()
+  for(let [b,q] of pts)if(onRoute.has(b)===pass){g.globalAlpha=pass?1:.85*fade*far;for(let [x,y,r] of q){g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}}
+ }
+ // the destination: a thin dashed ring that firms up as you close in, with a heading towards it
  if(sky.dest&&!sky.wide){
-  let D2=live.find(l=>l.b===sky.dest),dx=X(D2?D2.x:sky.dest.cx),dy=Y(D2?D2.y:sky.dest.cy),pr=Math.max(0,sky.progress),pulse=.5+.5*Math.sin(s*1.1)
-  let here=sky.route[sky.route.length-1],H=live.find(l=>l.b===here),hx=X(H?H.x:here.cx),hy=Y(H?H.y:here.cy),len=Math.hypot(dx-hx,dy-hy)
-  g.lineWidth=.7;g.globalAlpha=.16+.14*pr;g.beginPath()
+  let D=sky.dest,[dx,dy]=P(D.cx,D.cy),pr=Math.max(0,sky.progress),here=sky.route[sky.route.length-1],[hx,hy]=P(here.cx,here.cy),len=Math.hypot(dx-hx,dy-hy)
+  g.lineWidth=.7;g.globalAlpha=.18+.14*pr;g.beginPath()
   let parts=Math.max(4,Math.round(len/11));for(let m=1;m<parts;m++){let f0=m/parts,f1=(m+.3)/parts;g.moveTo(hx+(dx-hx)*f0,hy+(dy-hy)*f0);g.lineTo(hx+(dx-hx)*f1,hy+(dy-hy)*f1)}
   g.stroke()
   if(!(dx>-20&&dx<w+20&&dy>-20&&dy<h+20)){
-   let cx2=w/2,cy2=h/2,ux=dx-cx2,uy=dy-cy2,f=Math.min((w/2-16)/Math.abs(ux||1e-6),(h/2-16)/Math.abs(uy||1e-6)),ex=cx2+ux*f,ey=cy2+uy*f
-   g.globalAlpha=.55+.35*pulse;g.beginPath();g.arc(ex,ey,2.6,0,6.283);g.fill()
-   g.lineWidth=.8;g.globalAlpha=.35+.3*pulse;g.beginPath();g.arc(ex,ey,7+3*pulse,0,6.283);g.setLineDash([2,3]);g.stroke();g.setLineDash([])
-  }
-  if(dx>-80&&dx<w+80&&dy>-80&&dy<h+80){
-   let R0=sky.dest.r*k*(1.9+.25*pulse)
-   g.globalAlpha=.25+.55*pr;g.lineWidth=1;g.beginPath()
-   for(let m=0;m<36;m++){let a0=m/36*6.283+s*.05,a1=a0+.09;g.moveTo(dx+Math.cos(a0)*R0,dy+Math.sin(a0)*R0);g.arc(dx,dy,R0,a0,a1)}
+   let ux=dx-w/2,uy=dy-h/2,f=Math.min((w/2-14)/Math.abs(ux||1e-6),(h/2-14)/Math.abs(uy||1e-6)),ex=w/2+ux*f,ey=h/2+uy*f
+   g.globalAlpha=.8;g.beginPath();g.arc(ex,ey,2.2,0,6.283);g.fill()
+   g.lineWidth=.7;g.globalAlpha=.5;g.beginPath();for(let m=0;m<12;m++){let a0=m/12*6.283;g.moveTo(ex+Math.cos(a0)*7,ey+Math.sin(a0)*7);g.arc(ex,ey,7,a0,a0+.26)}g.stroke()
+  }else{
+   let R1=D.r*k*(2.3-.5*pr);g.lineWidth=.8;g.globalAlpha=.3+.5*pr;g.beginPath()
+   for(let m=0;m<40;m++){let a0=m/40*6.283;g.moveTo(dx+Math.cos(a0)*R1,dy+Math.sin(a0)*R1);g.arc(dx,dy,R1,a0,a0+.08)}
    g.stroke()
-   let rr=(2.6+2*pr)*zs;g.globalAlpha=.6+.4*pr;g.beginPath();g.arc(dx,dy,rr,0,6.283);g.fill()
-   g.lineWidth=.8;g.globalAlpha=.5*(.4+.6*pr);g.beginPath();g.moveTo(dx-rr*5,dy);g.lineTo(dx+rr*5,dy);g.moveTo(dx,dy-rr*5);g.lineTo(dx,dy+rr*5);g.stroke()
   }
  }
- const hops=[]
+ // your route: firm lines between the nearest stars of the constellations you've visited
+ g.lineWidth=1.1;g.globalAlpha=.85;g.beginPath()
  for(let n=1;n<sky.route.length;n++){
-  let A=live.findIndex(l=>l.b===sky.route[n-1]),B=live.findIndex(l=>l.b===sky.route[n])
-  let pa=A>=0&&rimStars[A].length?rimStars[A]:[[X(sky.route[n-1].cx),Y(sky.route[n-1].cy)]],pb=B>=0&&rimStars[B].length?rimStars[B]:[[X(sky.route[n].cx),Y(sky.route[n].cy)]],best=[1e9]
-  for(let p of pa)for(let q of pb){let dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<best[0])best=[dd,p,q]}
-  hops.push([best[1],best[2]])
+  let A=pts.get(sky.route[n-1]),B=pts.get(sky.route[n]);if(!A||!B)continue
+  let best=[1e9];for(let p of A)for(let q of B){let dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<best[0])best=[dd,p,q]}
+  let [a,b]=[best[1],best[2]],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),parts=Math.max(2,Math.round(L/9))
+  for(let m=0;m<parts;m++){let f0=(m+.2)/parts,f1=(m+.75)/parts;g.moveTo(a[0]+dx*f0,a[1]+dy*f0);g.lineTo(a[0]+dx*f1,a[1]+dy*f1)}
  }
- g.lineWidth=1.3;g.globalAlpha=.85;g.beginPath()
- for(let [[x0,y0],[x1,y1]] of hops){let len=Math.hypot(x1-x0,y1-y0),parts=Math.max(2,Math.round(len/9))
-  for(let m=0;m<parts;m++){let f0=m/parts,f1=(m+.55)/parts;g.moveTo(x0+(x1-x0)*f0,y0+(y1-y0)*f0);g.lineTo(x0+(x1-x0)*f1,y0+(y1-y0)*f1)}}
  g.stroke()
- // the shape you're in breathes a little darker
- let here=live.find(l=>l.b===sky.route[sky.route.length-1])
- if(here&&!sky.wide){let o=rims[live.indexOf(here)][0];g.globalAlpha=.07+.03*Math.sin(s*1.2);g.beginPath();o.forEach(([x,y],m)=>m?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()}
+ // where you are: a thin dashed circle around your current constellation
+ let here=sky.route[sky.route.length-1]
+ if(here&&!sky.wide&&here!==sky.dest){let [x,y]=P(here.cx,here.cy),R1=here.r*k*2;g.lineWidth=.7;g.globalAlpha=.45;g.beginPath();for(let m=0;m<32;m++){let a0=m/32*6.283;g.moveTo(x+Math.cos(a0)*R1,y+Math.sin(a0)*R1);g.arc(x,y,R1,a0,a0+.1)}g.stroke()}
  g.globalAlpha=1
 }
-
 function launch(){let id=location.hash.match(/^#room=([a-zA-Z0-9_-]{12,90})$/);if(id)consent(id[1]);else home()}
 launch()
 
