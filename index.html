@@ -25,89 +25,105 @@ const day=Math.floor(Date.now()/86400000), date=new Date(day*86400000).toLocaleD
 function rand(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 let density=N,goal=N,phase=0,last=0,turn=0,scene=0
-let shape=null
-const wax=[[.16,.3,.227,1.8],[.4,.43,.148,3.2],[.68,.21,.188,4.5],[.76,.66,.265,5.1],[.24,.86,.19,.3],[.5,.72,.105,1.7],[.88,.33,.096,2.2]]
+let shape=null,blend=0
+// Lava constellations. Blobs drift like wax in a lava lamp. Each outline is drawn as dashes
+// anchored to fixed angles, so they stretch with the shape but never slide along it.
+// Stars sit inside each blob and are joined like a constellation.
+const lava=(()=>{
+ let R=rand(4127),blobs=[],dust=[]
+ const spec=[[.24,.3,.11],[.74,.22,.085],[.6,.62,.125],[.2,.76,.075],[.86,.74,.065],[.46,.1,.05]]
+ for(let [x,y,r] of spec){
+  let n=Math.round(40*Math.sqrt(r/.1)),stars=[],count=4+Math.floor(R()*4)
+  for(let s=0;s<count;s++)stars.push({a:R()*6.283,d:.4+R()*.45,size:R()<.25?2.4:1+R()*.9,tw:R()*6.283})
+  stars.sort((p,q)=>p.a-q.a)
+  // an open chain around the shape with one spur, like a real constellation figure
+  let lines=[];for(let s=1;s<count-1;s++)lines.push([s-1,s]);lines.push([1+Math.floor(R()*(count-3)),count-1])
+  blobs.push({x,y,r,n,stars,lines,ty:55+R()*55,tx:70+R()*60,py:R()*6.283,px:R()*6.283,ay:.12+R()*.1,ax:.04+R()*.05,br:R()*6.283})
+ }
+ for(let i=0;i<70;i++)dust.push([R(),R(),R()*.7+.35,R()*6.283])
+ return {blobs,dust}
+})()
 function network(t){
  const w=c.clientWidth,h=c.clientHeight
  if(w<1||h<1)return
  const d=Math.min(devicePixelRatio||1,2),W=Math.round(w*d),H=Math.round(h*d)
  if(c.width!==W||c.height!==H){c.width=W;c.height=H}
  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h)
- const step=4,cols=Math.ceil(w/step)+3,rows=Math.ceil(h/step)+3
- const time=t*.000052,field=new Float32Array(cols*rows),size=Math.min(w,h*1.1)
- const roots=wax.map(([x,y,r,a],i)=>{
- let q=a+time*(.72+.08*i)
- return [(.5+(x-.5)*.89+.075*Math.sin(q))*w,(.5+(y-.5)*.76+.128*Math.cos(q*.84+i))*h,size*r*(.96+.12*Math.sin(q*1.5)),.87+.18*Math.cos(q)]
+ const s=t/1000+turn*2.2,size=Math.min(w,h*1.15),ink='#24192c'
+ blend=reduce?(shape?1:0):blend+((shape?1:0)-blend)*.035
+ // positions: free lava motion, eased towards the two-shape layout used by pairs and reveals
+ const live=lava.blobs.map((b,i)=>{
+  let x=(b.x+b.ax*Math.sin(s*6.283/b.tx+b.px))*w,y=(b.y+b.ay*Math.sin(s*6.283/b.ty+b.py))*h
+  let r=size*b.r*(1+.08*Math.sin(s*.11+b.br)),m=blend
+  if(shape&&i<2){
+   let [a,c2,together]=shape,big=Math.max(a,c2,1e-6),k=i?1:-1,gap=together?.1:.22
+   x+=((.5+k*gap)*w-x)*m;y+=((.5+k*.07)*h-y)*m;r+=((size*(.12+.11*Math.sqrt((i?c2:a)/big)))-r)*m
+  }else if(shape)r*=1-.5*m
+  let src=lava.blobs[i];return {x,y,r,st:1+.22*Math.sin(s*.07+src.px),w1:s*.09+src.br,w2:s*.06+src.py}
  })
- if(shape){
- let [a,b,together,focus]=shape,drift=Math.sin(time)*.025,spread=together?.108:.228
- roots.length=0
- for(let i=0;i<2;i++){
- let k=i?1:-1,x=w*(.5+k*spread+drift),y=h*(.5+k*(.089+.05*Math.sin(time+i)))
- let r=size*(.13+.118*Math.sqrt((i?b:a)/Math.max(a,b,1)))
- roots.push([x,y,r,1+.13*Math.sin(time+i)])
- roots.push([x-k*.065*w,y+k*.15*h,r*.51,.97])
+ // short-range kernel: a lone blob's edge sits at its radius, neighbours only merge when they touch
+ // each blob stretches and wobbles slowly so the wax never settles into a circle
+ const pull=(b,x,y)=>{let dx=x-b.x,dy=(y-b.y)/b.st,a=Math.atan2(dy,dx),r=b.r*(1+.13*Math.sin(3*a+b.w1)+.08*Math.sin(2*a-b.w2))
+  let q=(dx*dx+dy*dy)/(2.56*r*r);return q>=1?0:(1-q)*(1-q)/.371}
+ const field=(x,y)=>{let f=0;for(let b of live)f+=pull(b,x,y);return f}
+ const owner=(x,y)=>{let best=-1,top=0;live.forEach((b,i)=>{let v=pull(b,x,y);if(v>top){top=v;best=i}});return best}
+ // first crossing of the threshold walking out from a blob's centre
+ function edge(b,a,level){
+  let cx=Math.cos(a),cy=Math.sin(a),lo=0,hi=b.r*.4
+  while(field(b.x+cx*hi,b.y+cy*hi)>level&&hi<size*1.4)hi+=b.r*.12
+  lo=Math.max(0,hi-b.r*.12)
+  for(let k=0;k<14;k++){let mid=(lo+hi)/2;field(b.x+cx*mid,b.y+cy*mid)>level?lo=mid:hi=mid}
+  return [b.x+cx*lo,b.y+cy*lo,lo]
  }
- }
- for(let [cx,cy,r,ratio] of roots){
- let rx=r*1.7,ry=r*ratio*1.7
- for(let j=0;j<rows;j++){
- let y=(j-1)*step,f=1-((y-cy)/ry)**2
- if(f<=0)continue
- let offset=cx+r*.18*Math.sin((y-cy)/ry*3+time+ratio*7)
- for(let i=0;i<cols;i++){
- let q=f-(((i-1)*step-offset)/rx)**2
- if(q>0)field[j*cols+i]+=q*q*q
- }
- }
- }
- g.strokeStyle='#291538';g.lineJoin='round';g.lineCap='butt'
- const links=new Map(),points=new Map()
- function edge(a,b,key){
-  if(!points.has(key)){
-   let f=(level-field[a])/(field[b]-field[a])
-   points.set(key,[(a%cols-1+(b-a===1?f:0))*step,(Math.floor(a/cols)-1+(b-a===cols?f:0))*step])
+ // background dust
+ g.fillStyle=ink
+ for(let [x,y,r,p] of lava.dust){g.globalAlpha=.16+.12*Math.sin(s*.4+p);g.beginPath();g.arc(((x+s*.0011)%1)*w,y*h,r,0,6.283);g.fill()}
+ const body=new Path2D(),rims=[]
+ live.forEach((b,i)=>{
+  const src=lava.blobs[i],outer=[],inner=[]
+  for(let k=0;k<src.n;k++){
+   let a=k/src.n*6.283+src.br*.3
+   let p=edge(b,a,1);outer.push([...p,owner(p[0],p[1])===i])
+   if(k%2===0){let q=edge(b,a,1.9);inner.push([...q,owner(q[0],q[1])===i])}
   }
-  return key
+  outer.forEach(([x,y],k)=>k?body.lineTo(x,y):body.moveTo(x,y));body.closePath()
+  rims.push([outer,inner,b])
+ })
+ g.globalAlpha=.04;g.fill(body)
+ g.lineCap='butt';g.lineWidth=1.15;g.strokeStyle=ink
+ for(let [outer,inner] of rims){
+  // distinct dashes: each covers half the gap to the next anchor
+  g.globalAlpha=.78;g.beginPath()
+  outer.forEach((p,k)=>{let q=outer[(k+1)%outer.length];if(!p[3]||!q[3])return;if(Math.hypot(q[0]-p[0],q[1]-p[1])>size*.12)return
+   g.moveTo(p[0],p[1]);g.lineTo(p[0]+(q[0]-p[0])*.52,p[1]+(q[1]-p[1])*.52)})
+  g.stroke()
+  g.globalAlpha=.3;g.lineWidth=.8;g.beginPath()
+  inner.forEach((p,k)=>{let q=inner[(k+1)%inner.length];if(!p[3]||!q[3]||p[2]<3)return;if(Math.hypot(q[0]-p[0],q[1]-p[1])>size*.12)return
+   g.moveTo(p[0],p[1]);g.lineTo(p[0]+(q[0]-p[0])*.3,p[1]+(q[1]-p[1])*.3)})
+  g.stroke();g.lineWidth=1.15
  }
- function join(a,b){if(!links.has(a))links.set(a,[]);if(!links.has(b))links.set(b,[]);links.get(a).push(b);links.get(b).push(a)}
- let level
- for(let k=0;k<=12;k++){
-  level=[.024,.063,.121,.19,.27,.36,.46,.57,.68,.78,.87,.968,1.12][k]
-  links.clear();points.clear()
-  for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){
-   let a=j*cols+i,b=a+1,d=a+cols,e=d+1
-   let A=field[a]>level,B=field[b]>level,D=field[d]>level,E=field[e]>level
-   if(A===B&&A===D&&A===E)continue
-   let cuts=[]
-   if(A!==B)cuts.push(edge(a,b,2*a))
-   if(B!==E)cuts.push(edge(b,e,2*b+1))
-   if(D!==E)cuts.push(edge(d,e,2*d))
-   if(A!==D)cuts.push(edge(a,d,2*a+1))
-   if(cuts.length===4){if(((field[a]+field[b]+field[d]+field[e])*.25>level)!==A)cuts.unshift(cuts.pop());join(cuts[2],cuts[3])}
-   join(cuts[0],cuts[1])
-  }
-
-  function trace(start){
-   let cur=start,prev=-1,path=new Path2D(),length=0
-   path.moveTo(...points.get(cur))
-   while(links.has(cur)){
-    let list=links.get(cur),next=list[0]===prev?list[1]:list[0]
-    links.delete(cur);if(next===undefined)break
-    path.lineTo(...points.get(next));length++;prev=cur;cur=next
-   }
-   if(length<7)return
-   const strength=Math.pow(Math.max(0,Math.cos(k*.91-time*1.6-2)),9)
-   g.lineWidth=.86+strength*.76
-   g.globalAlpha=.38+.28*Math.sin(k*.23)+strength*.3
-   g.setLineDash([3.6,3.1]);g.stroke(path)
-  }
-  for(let [key,adj] of links)if(adj.length===1)trace(key)
-  for(let key of links.keys())trace(key)
+ // constellations: stars scaled to each blob, joined by fine straight lines
+ const placed=live.map((b,i)=>lava.blobs[i].stars.map(st=>{return [b.x+Math.cos(st.a)*b.r*st.d*1.05,b.y+Math.sin(st.a)*b.r*st.d*1.05,st]}))
+ g.lineWidth=.6;g.globalAlpha=.5;g.beginPath()
+ placed.forEach((pts,i)=>{for(let [a,b2] of lava.blobs[i].lines){g.moveTo(pts[a][0],pts[a][1]);g.lineTo(pts[b2][0],pts[b2][1])}})
+ // when two blobs share a body, their constellations join at the closest stars
+ for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
+  let A=live[i],B=live[j],mx=(A.x*B.r+B.x*A.r)/(A.r+B.r),my=(A.y*B.r+B.y*A.r)/(A.r+B.r)
+  if(pull(A,mx,my)+pull(B,mx,my)<1)continue
+  let best=[1e9]
+  for(let p of placed[i])for(let q of placed[j]){let dd=Math.hypot(p[0]-q[0],p[1]-q[1]);if(dd<best[0])best=[dd,p,q]}
+  g.moveTo(best[1][0],best[1][1]);g.lineTo(best[2][0],best[2][1])
  }
+ g.stroke()
+ for(let pts of placed)for(let [x,y,st] of pts){
+  let glow=.7+.3*Math.sin(s*.5+st.tw),r=st.size*(size/360+.35)
+  g.globalAlpha=.9*glow;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()
+  if(st.size>2){g.globalAlpha=.45*glow;g.lineWidth=.6;g.beginPath();g.moveTo(x-r*3,y);g.lineTo(x+r*3,y);g.moveTo(x,y-r*3);g.lineTo(x,y+r*3);g.stroke()}
+ }
+ g.globalAlpha=1
 }
 function animate(t){
- if(t-last>49){last=t;density=reduce?goal:density+(goal-density)*.16;turn=reduce?phase:turn+(phase-turn)*.018
+ if(t-last>32){last=t;density=reduce?goal:density+(goal-density)*.16;turn=reduce?phase:turn+(phase-turn)*.018
  if(Math.abs(density-goal)<.5)density=goal
  if(!reduce||scene){network(reduce?0:t);scene=0}}
  requestAnimationFrame(animate)}
