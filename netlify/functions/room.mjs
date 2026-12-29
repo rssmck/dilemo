@@ -32,7 +32,7 @@ async function result(store, id, meta, list) {
   const done = await store.get(`${id}/r/${i}`, { type: 'json' })
   if (done) return done
   const { blobs } = await store.list({ prefix: `${id}/v/${i}/` })
-  if (blobs.length < list.length) return { waiting: blobs.length }
+  if (blobs.length < list.length) { const got = new Set(blobs.map(b => b.key.split('/').pop())); return { waiting: blobs.length, left: list.map((p, k) => got.has(p.pid) ? 0 : k + 1).filter(Boolean) } }
   const votes = new Map(await Promise.all(blobs.map(async b => [b.key.split('/').pop(), await store.get(b.key, { type: 'json' })])))
   const rows = list.map((p, k) => [k + 1, votes.get(p.pid)]).filter(r => r[1])
   const duo = list.length === 2 && DUO.includes(meta.mode)
@@ -165,7 +165,12 @@ export default async req => {
     }
   }
   if (b.op === 'vote' && meta.i === b.i && (b.k ?? 0) === (meta.k || 0) && Number.isInteger(b.v) && b.v >= 0 && b.v < 6) {
-    await store.setJSON(`${b.id}/v/${meta.i}/${b.pid}`, { v: b.v, g: Number.isInteger(b.g) && b.g >= 0 && b.g < 6 ? b.g : null, t: meta.mode === 'with someone' ? String(b.t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) : '' })
+    await store.setJSON(`${b.id}/v/${meta.i}/${b.pid}`, { v: b.v, g: Number.isInteger(b.g) && b.g >= 0 && b.g < 6 ? b.g : null, t: String(b.t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) })
+  }
+  // typed rounds: everyone votes for one answer that isn't theirs
+  if (b.op === 'fav' && meta.i === b.i && Number.isInteger(b.n) && b.n >= 0 && b.n <= 10) {
+    const list = await players(store, b.id), mine = list.findIndex(p => p.pid === b.pid) + 1
+    if (b.n !== mine) await store.setJSON(`${b.id}/f/${meta.i}/${b.pid}`, b.n)
   }
   if (b.op === 'leave') {
     if (isHost) { meta.ended = true; await store.setJSON(`${b.id}/meta`, meta) }
@@ -182,6 +187,15 @@ export default async req => {
     const [label, text] = meta.deck[meta.i]
     out.q = { label, text }
     out.result = await result(store, b.id, meta, list)
+    if (text.endsWith('::type') && list.length > 2 && out.result?.answers) {
+      const { blobs } = await store.list({ prefix: `${b.id}/f/${meta.i}/` })
+      out.fav = { got: blobs.length }
+      if (blobs.length >= list.length) {
+        const tally = list.map(() => 0)
+        for (const x of blobs) { const n = await store.get(x.key, { type: 'json' }); if (n >= 1 && n <= list.length) tally[n - 1]++ }
+        out.fav.tally = tally
+      }
+    }
 
   }
   // whose turn it is to pick, and what's left to pick from
