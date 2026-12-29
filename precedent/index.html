@@ -60,14 +60,33 @@ input.cmd{font:inherit;font-size:18px;background:transparent;color:var(--ink);bo
 .codes{margin:12px 0;font-size:14px}
 .codes div{margin:4px 0}
 .codes b{display:inline-block;min-width:96px}
-.paper{background:#e9e6df;color:#141414;margin:0 -6px;padding:16px 16px 18px;font-family:Georgia,"Times New Roman",serif;box-shadow:0 0 0 1px #000}
-.paper .mast{font-size:28px;font-weight:700;text-align:center;border-bottom:3px double #141414;padding-bottom:6px;letter-spacing:-.01em}
-.paper .date{font-size:12px;text-align:center;border-bottom:1px solid #141414;padding:4px 0;margin-bottom:12px;font-family:Arial,Helvetica,sans-serif}
-.paper .head{font-size:27px;line-height:1.08;font-weight:700;margin-bottom:10px}
-.paper p{font-size:15px;line-height:1.4}
 .ledger{margin-top:14px;font-size:14px}
 .ledger div{margin:4px 0}
-.seat{display:flex;justify-content:space-between}
+.opt{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.opt .cost{font-size:13px;color:var(--dim)}
+.opt:active .cost{color:var(--bg)}
+.voice{margin-top:12px;padding-left:12px;border-left:1px solid var(--dim);font-size:15px}
+.voice b{display:block;font-size:12px;color:var(--dim);font-weight:400;margin-bottom:2px}
+.cmdbox{display:block;margin-top:16px;border:2px solid var(--ink);padding:10px 12px}
+.cmdbox span{display:block;font-size:12px;color:var(--dim);margin-bottom:4px}
+.cmdbox input.cmd{border:0;padding:4px 0;font-size:22px;font-weight:700}
+.cmdbox input.cmd::placeholder{color:var(--faint);font-weight:400;text-transform:none}
+.poll{font-size:22px;font-weight:700;margin:8px 0 4px}
+.poll span{color:var(--dim);font-weight:400}
+.longv{border-top:1px solid var(--faint);border-bottom:1px solid var(--faint);padding:10px 0 2px;margin:10px 0}
+.pending{font-weight:700;margin:16px 0 4px}
+.doss{margin:10px 0 14px}
+.doss p{color:var(--dim);margin:4px 0 0}
+body.clean #grain{opacity:.04}body.clean #scan{opacity:.1}body.clean #vig{opacity:0}
+.paper{background:#f1ede4;color:#121212;margin:0;padding:18px 18px 16px;font-family:Georgia,"Times New Roman",serif;letter-spacing:0}
+.paper .mast{font-size:30px;font-weight:700;text-align:center;line-height:1.05;padding-bottom:8px;border-bottom:1px solid #121212}
+.paper .meta{display:flex;justify-content:space-between;font:12px Arial,sans-serif;letter-spacing:0;text-transform:uppercase;padding:6px 0;border-bottom:3px double #121212;margin-bottom:14px}
+.paper .head{font-size:30px;line-height:1.05;font-weight:700;margin-bottom:10px;letter-spacing:-.01em}
+.paper .stand{font-size:17px;line-height:1.35;font-style:italic;margin-bottom:12px}
+.paper .also{border-top:1px solid #121212;padding-top:10px}
+.paper .also p{font-size:15px;line-height:1.35;margin-bottom:8px}
+.paper .also b{display:block;font-family:Arial,sans-serif;font-size:12px;text-transform:uppercase}
+
 .fade{animation:fade .5s ease both}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
@@ -173,11 +192,14 @@ function typeInto(el,text,cps=55){
 }
 
 // ---------- the world, replayed from your choices ----------
-const today=()=>{let d=new Date();return d}
 const opensAt=i=>{let [y,m,d]=DAYS[i].date.split('-').map(Number);return new Date(y,m-1,d,7,0,0)}
-const isOpen=i=>i===0||preview||today()>=opensAt(i)
+const isOpen=i=>i===0||preview||new Date()>=opensAt(i)
+const doctrineFx=g=>{const dc=S.doctrine||{};DOCTRINE.slice(0,2).forEach(q=>{let o=q.options[dc[q.id]];if(o)add(g,o[1])})}
+const redLine=()=>S.doctrine?DOCTRINE[2].options[S.doctrine.line]?.[1]:null
+const crosses=o=>!!(o&&o.crosses&&redLine()&&o.crosses.includes(redLine()))
 function world(upto){
- let g={...BASE},flags=new Set(),prec=[],later=[],log={}
+ let g={...BASE},flags=new Set(),prec=[],later=[],log={},crossed=0
+ doctrineFx(g)
  for(let d=0;d<=upto&&d<DAYS.length;d++){
   let morning=later.filter(l=>l.day===d);log[d]=morning
   morning.forEach(l=>add(g,l.fx))
@@ -185,39 +207,75 @@ function world(upto){
   DAYS[d].decisions.forEach(dec=>{
    let c=ch[dec.id];if(c===undefined)return
    if(dec.kind==='isolate'){dec.items.forEach((it,k)=>{if(c.includes(k))add(g,it.fx);else if(it.miss)later.push(it.miss)})}
-   else{let o=dec.options[c];add(g,o.fx);if(o.flag)flags.add(o.flag);if(o.precedent)prec.push(o.precedent);if(o.later)later.push(o.later)}
+   else{let o=dec.options[c];add(g,o.fx);if(o.flag)flags.add(o.flag);if(o.precedent)prec.push(o.precedent);if(o.later)later.push(o.later);if(crosses(o)){add(g,{public:-5});crossed++}}
   })
  }
- return {g,flags,prec,log}
+ return {g,flags,prec,log,crossed,pending:later.filter(l=>l.day>upto).length}
 }
 const add=(g,fx)=>{for(let k in fx||{})g[k]=Math.max(0,Math.min(100,g[k]+fx[k]))}
-const fxOf=(dec,c)=>{if(dec.kind==='isolate'){let f={};dec.items.forEach((it,k)=>{if(c.includes(k))for(let x in it.fx)f[x]=(f[x]||0)+it.fx[x]});return f}return dec.options[c].fx}
+const approval=g=>Math.max(5,Math.min(75,Math.round(8+g.public*.55+g.money*.15+g.security*.1)))
+const fxOf=(dec,c)=>{if(dec.kind==='isolate'){let f={};dec.items.forEach((it,k)=>{if(c.includes(k))for(let x in it.fx)f[x]=(f[x]||0)+it.fx[x]});return f}let f={...dec.options[c].fx};if(crosses(dec.options[c]))f.public=(f.public||0)-5;return f}
 const cablesFor=(d,flags)=>DAYS[d].cables.filter(c=>(!c.if||flags.has(c.if))&&(!c.unless||!flags.has(c.unless)))
 const fmtDate=i=>new Date(DAYS[i].date+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).toUpperCase().replace(/,/g,'')
+const cap=s=>s.replace(/^./,m=>m.toUpperCase())
 function gaugesHTML(g,delta){
  return '<div class=gauges>'+G.map(k=>{let v=Math.round(g[k]),on=Math.round(v/5),d=delta?.[k]
   return '<div class=gauge><span class=n>'+GN[k]+'</span><span class=bar>'+Array.from({length:20},(_,i)=>'<i'+(i<on?' class=on':'')+'></i>').join('')+'</span><span class=d>'+(d?(d>0?'+':'')+d:'')+'</span></div>'}).join('')+'</div>'
 }
+// part of the price, never all of it: the worst known cost and the best known gain
+function hint(o){
+ let e=Object.entries(o.fx||{}),neg=e.filter(x=>x[1]<0).sort((a,b)=>a[1]-b[1])[0],pos=e.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])[0]
+ let bits=[];if(neg)bits.push('costs '+GN[neg[0]]);if(pos)bits.push('helps '+GN[pos[0]]);if(!bits.length)bits.push('no obvious cost')
+ if(crosses(o))bits.push('crosses your red line')
+ return bits.join(', ')
+}
 
 // ---------- screens ----------
-function view(left,right,html,buttons){
+function view(left,right,html,buttons,clean){
  M.dim=!['','precedent.'].includes(left)&&!(M.to&&M.to.top)
+ document.body.classList.toggle('clean',!!clean)
  $('#hl').textContent=left;$('#hr').textContent=right;const b=$('#body');b.innerHTML=html;b.scrollTop=0;b.firstElementChild?.classList.add('fade')
- const nav=$('#nav');nav.innerHTML='';(buttons||[]).forEach(([t,fn,ghost])=>{let x=document.createElement('button');x.textContent=t;if(ghost)x.className='ghost';x.onclick=fn;nav.appendChild(x)})
+ view_nav(buttons||[])
 }
+function view_nav(buttons){const nav=$('#nav');nav.innerHTML='';buttons.forEach(([t,fn,ghost])=>{let x=document.createElement('button');x.textContent=t;if(ghost)x.className='ghost';if(fn)x.onclick=fn;else x.disabled=true;nav.appendChild(x)})}
 function title(){
  setPins([],0)
  view('','beta','<div style="height:44vh"></div><h1>precedent.</h1>',[[S.seat?'continue':'begin',S.seat?next:seat],['how to play',how,1]])
 }
 function how(){
- view('precedent.','how to play','<h2>how to play</h2><p>You work behind the government of a country. Every morning a new day of the crisis opens: real events from the news, and the intelligence nobody else sees.</p><p>Read the cables. You can ask for more on two of them a day, and what you find changes what the right call is.</p><p>Then make the day’s decisions. Each one moves the country’s security, money, energy, tech, the public, and its ties with Washington and Europe. Some decisions come back days later.</p><p>Some set a precedent. Once a powerful country gets away with something, everyone else can do it too, and that includes you.</p><p>One day opens each morning at 7am. You can catch up on days you missed, but you can’t play ahead.</p><p class=dim>The events are real, as reported up to the day each month is written. The intelligence, the people and the consequences are invented.</p>',[['back',title]])
+ view('precedent.','how to play','<h2>how to play</h2><p>You work behind the government of a country. Every morning a new day of the crisis opens: real events from the news, and the intelligence nobody else sees.</p><p>Read the cables. You can ask for more on two of them a day, and what you find changes what the right call is.</p><p>Then make the day’s decisions. Your advisers will disagree. Each option shows part of its price, never all of it. Some decisions come back days later.</p><p>Some set a precedent. Once a powerful country gets away with something, everyone else can do it too, and that includes you.</p><p>Cross your own red line and the public will notice.</p><p>One day opens each morning at 7am. You can catch up on days you missed, but you can’t play ahead.</p><p class=dim>The events are real, as reported up to the day each month is written. The intelligence, the people and the consequences are invented.</p>',[['back',title]])
 }
 function seat(){
- view('precedent.','','<h2>who are you working for?</h2>',[['united kingdom',()=>{S.seat='uk';save();next()}],['united states  (february)',null,1],['china  (february)',null,1],['russia  (february)',null,1],['back',title,1]])
- document.querySelectorAll('nav button').forEach((b,k)=>{if(k>0&&k<4)b.disabled=true})
+ view('precedent.','','<h2>who are you working for?</h2>',[['united kingdom',()=>{S.seat='uk';save();setup()}],['united states (february)'],['china (february)'],['russia (february)'],['back',title,1]])
+}
+// the first morning
+async function setup(){
+ $('#body').innerHTML='';$('#nav').innerHTML=''
+ const el=document.createElement('div');el.className='boot';el.innerHTML='<div class=term></div>';document.body.appendChild(el)
+ await typeInto(el.firstChild,['MON 28 DEC 2026  06:12','','YOU START TODAY.','','You sit between the prime minister and everyone who wants something from Britain. You don’t have a public title. You do have the briefing room.','','Three hours ago, the United States bombed Havana.','','TAP TO OPEN THE FILE'].join('\n'),70)
+ await new Promise(r=>setTimeout(r,250))
+ el.onclick=()=>{el.remove();dossier()}
+}
+function dossier(){
+ setPins(['london'],1)
+ const g={...BASE}
+ view('the file','the country you’re inheriting','<div class=mapgap></div><div class=sheet>'+DOSSIER.map(([k,t])=>{let key=G.find(x=>GN[x]===k)||k,on=Math.round(g[key]/5);return '<div class=doss><div class=gauge><span class=n>'+k+'</span><span class=bar>'+Array.from({length:20},(_,i)=>'<i'+(i<on?' class=on':'')+'></i>').join('')+'</span><span class=d></span></div><p class=small>'+esc(t)+'</p></div>'}).join('')+'</div>',[['go up and see the prime minister',()=>{S.doctrine={};doctrine(0)}]])
+}
+async function doctrine(i){
+ if(i>=DOCTRINE.length){save();return doctrineDone()}
+ const q=DOCTRINE[i];setPins([],0)
+ view('No 10',(i+1)+' of 3','<p class="small dim">THE PRIME MINISTER</p><h2 class=term id=ask></h2><div id=opts></div>',[])
+ await typeInto($('#ask'),q.ask,55)
+ $('#opts').innerHTML=q.options.map((o,k)=>'<button class=opt data-k='+k+'><span>'+esc(o[0])+'</span>'+(typeof o[1]==='object'?'<span class=cost>'+esc(hint({fx:o[1]}))+'</span>':'')+'</button>').join('')
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{S.doctrine[q.id]=+b.dataset.k;doctrine(i+1)})
+}
+function doctrineDone(){
+ const w=world(-1),dc=S.doctrine
+ view('No 10','your doctrine','<h2>“Good. Don’t make me regret it.”</h2><div class=ledger>'+DOCTRINE.map(q=>'<div>> '+esc(q.options[dc[q.id]][0])+'</div>').join('')+'</div><p class="small dim" style="margin-top:16px">APPROVAL '+approval(w.g)+'%</p>'+gaugesHTML(w.g),[['to the briefing room',next]])
 }
 function current(){for(let i=0;i<DAYS.length;i++)if(!S.done[i])return isOpen(i)?i:-1-i;return 'end'}
 function next(){
+ if(S.seat&&!S.doctrine?.hasOwnProperty('line'))return setup()
  let d=current()
  if(d==='end')return waitScreen(DAYS.length)
  if(d<0)return waitScreen(-1-d)
@@ -227,7 +285,7 @@ async function boot(d){
  const w=world(d-1),cab=cablesFor(d,w.flags)
  $('#body').innerHTML='';$('#nav').innerHTML=''
  const el=document.createElement('div');el.className='boot';el.innerHTML='<div class=term></div>';document.body.appendChild(el)
- const lines=['CABINET OFFICE  /  BRIEFING ROOM 2','SECURE TERMINAL 14','',fmtDate(d)+'  06:58','DAY '+d+'.  '+DAYS[d].title.toUpperCase(),'',...(w.log[d]?.length?['OVERNIGHT:',...w.log[d].map(l=>'> '+l.text),'']:[]),cab.length+' CABLES WAITING.  2 REQUESTS AUTHORISED.','','TAP TO OPEN']
+ const lines=['CABINET OFFICE  /  BRIEFING ROOM 2','',fmtDate(d)+'  06:58','DAY '+d+'.  '+DAYS[d].title.toUpperCase(),'APPROVAL '+approval(w.g)+'%','',...(w.log[d]?.length?['OVERNIGHT:',...w.log[d].map(l=>'> '+l.text),'']:[]),cab.length+' CABLES WAITING.  2 REQUESTS AUTHORISED.','','TAP TO OPEN']
  await typeInto(el.firstChild,lines.join('\n'),70)
  await new Promise(r=>setTimeout(r,250))
  el.onclick=()=>{el.remove();desk(d)}
@@ -249,63 +307,69 @@ async function cable(d,k){
  const showDig=async()=>{let x=document.createElement('div');x.className='dig';x.innerHTML='<p class="small dim">FURTHER</p><p class=term></p>';$('#dg').appendChild(x);await typeInto(x.lastChild,c.dig,70)}
  if(digs.includes(k)&&c.dig)await showDig()
  const btns=[]
- if(c.dig&&!digs.includes(k))btns.push([left?'dig deeper ('+left+' left)':'no requests left',async()=>{if(!left)return;digs.push(k);save();$('#nav').innerHTML='';await showDig();$('#nav').innerHTML='';view_nav([['back to the cables',()=>desk(d)]])}])
+ if(c.dig&&!digs.includes(k))btns.push([left?'dig deeper ('+left+' left)':'no requests left',left?async()=>{digs.push(k);save();$('#nav').innerHTML='';await showDig();view_nav([['back to the cables',()=>desk(d)]])}:null])
  btns.push(['back to the cables',()=>desk(d)])
  view_nav(btns)
- if(c.dig&&!digs.includes(k)&&!left)$('#nav button').disabled=true
 }
-function view_nav(buttons){const nav=$('#nav');nav.innerHTML='';buttons.forEach(([t,fn,ghost])=>{let x=document.createElement('button');x.textContent=t;if(ghost)x.className='ghost';x.onclick=fn;nav.appendChild(x)})}
 async function decide(d,i){
  const decs=DAYS[d].decisions,ch=S.choices[d]||(S.choices[d]={})
  while(i<decs.length&&ch[decs[i].id]!==undefined)i++
  if(i>=decs.length)return close(d)
  const dec=decs[i]
  setPins([],0)
- view('day '+d+'.',(i+1)+' of '+decs.length,'<p class="small dim">FROM '+esc(dec.who.toUpperCase())+'</p><h2 class=term id=ask></h2><div id=opts></div>',[['back to the cables',()=>desk(d),1]])
+ view('day '+d+'.',(i+1)+' of '+decs.length,'<p class="small dim">FROM '+esc(dec.who.toUpperCase())+'</p><h2 class=term id=ask></h2><div id=voices></div><div id=opts></div>',[['back to the cables',()=>desk(d),1]])
  await typeInto($('#ask'),dec.ask,60)
+ for(const [who,line] of dec.voices||[]){let v=document.createElement('div');v.className='voice fade';v.innerHTML='<b>'+esc(cap(who))+'</b><span></span>';$('#voices').appendChild(v);await typeInto(v.lastChild,'“'+line+'”',90)}
  const pick=c=>{ch[dec.id]=c;save();outcome(d,i,c)}
+ const opts=$('#opts');opts.classList.add('fade')
  if(dec.kind==='type'){
-  $('#opts').innerHTML='<div class=codes>'+dec.options.map(o=>'<div><b>'+o.code+'</b>'+esc(o.label)+'</div>').join('')+'</div><input class=cmd id=cmd autocomplete=off autocapitalize=characters spellcheck=false enterkeyhint=send placeholder="&gt;">'
-  const inp=$('#cmd'),go=()=>{let v=inp.value.trim().toUpperCase();if(!v)return inp.focus();let k=dec.options.findIndex(o=>o.code===v||o.code.startsWith(v)&&v.length>=2);if(k<0){inp.value='';inp.placeholder='> NOT RECOGNISED';return}pick(k)}
-  inp.onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>inp.focus(),60)
-  view_nav([['send',go],['back to the cables',()=>desk(d),1]])
+  opts.innerHTML='<p class="small dim" style="margin-top:14px">YOUR ORDERS</p>'+dec.options.map((o,k)=>'<button class="opt code" data-k='+k+'><span><b>'+o.code+'</b>  '+esc(o.label)+'</span><span class=cost>'+esc(hint(o))+'</span></button>').join('')+'<label class=cmdbox><span>type your order here</span><input class=cmd id=cmd autocomplete=off autocapitalize=characters spellcheck=false enterkeyhint=send placeholder="tap here and type"></label>'
+  const inp=$('#cmd'),go=()=>{let v=inp.value.trim().toUpperCase();if(!v)return inp.focus();let k=dec.options.findIndex(o=>o.code===v||o.code.startsWith(v)&&v.length>=2);if(k<0){inp.value='';inp.placeholder='not recognised, try again';inp.focus();return}pick(k)}
+  inp.onkeydown=e=>{if(e.key==='Enter')go()}
+  document.querySelectorAll('.opt.code').forEach(b=>b.onclick=()=>{inp.value=dec.options[+b.dataset.k].code;inp.focus()})
+  view_nav([['send the order',go],['back to the cables',()=>desk(d),1]])
  }else if(dec.kind==='isolate'){
   let sel=[]
-  $('#opts').innerHTML='<div class=chips>'+dec.items.map(it=>'<button>'+esc(it.label)+'</button>').join('')+'</div>'
-  const btn=()=>{$('#nav button').textContent=sel.length===dec.pick?'cut them off':'pick '+(dec.pick-sel.length)+' more';$('#nav button').disabled=sel.length!==dec.pick}
+  opts.innerHTML='<div class=chips>'+dec.items.map(it=>'<button>'+esc(it.label)+'</button>').join('')+'</div>'
+  const btn=()=>{let b=$('#nav button');b.textContent=sel.length===dec.pick?'cut them off':'pick '+(dec.pick-sel.length)+' more';b.disabled=sel.length!==dec.pick}
   document.querySelectorAll('.chips button').forEach((b,k)=>b.onclick=()=>{let j=sel.indexOf(k);if(j>=0)sel.splice(j,1);else if(sel.length<dec.pick)sel.push(k);else return;b.classList.toggle('on',j<0);btn()})
   view_nav([['pick 3',()=>pick(sel.slice())],['back to the cables',()=>desk(d),1]]);btn()
  }else{
-  $('#opts').innerHTML='';view_nav([...dec.options.map((o,k)=>[o.label,()=>pick(k)]),['back to the cables',()=>desk(d),1]])
+  opts.innerHTML=dec.options.map((o,k)=>'<button class=opt data-k='+k+'><span>'+esc(o.label)+'</span><span class=cost>'+esc(hint(o))+'</span></button>').join('')
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(+b.dataset.k))
  }
 }
 async function outcome(d,i,c){
- const dec=DAYS[d].decisions[i],w=world(d),fx=fxOf(dec,c)
- const o=dec.kind==='isolate'?null:dec.options[c]
+ const dec=DAYS[d].decisions[i],w=world(d),fx=fxOf(dec,c),before=world(d-1)
+ // approval before this decision: replay without it
+ const saved=S.choices[d][dec.id];delete S.choices[d][dec.id];const was=approval(world(d).g);S.choices[d][dec.id]=saved
+ const now=approval(w.g),o=dec.kind==='isolate'?null:dec.options[c]
  const means=o?o.means:'Three systems go dark until Monday. The rest stay up and hope.'
- view('day '+d+'.','what it means','<h2>'+esc(o?o.label:'cut off: '+c.map(k=>dec.items[k].label).join(', '))+'</h2>'+(o?.precedent?'<div class=stamp>PRECEDENT SET: '+esc(o.precedent.toUpperCase())+'</div>':'')+'<p class=term id=mn></p><div id=rest></div>',[])
+ view('day '+d+'.','what it means','<h2>'+esc(o?o.label:'cut off: '+c.map(k=>dec.items[k].label).join(', '))+'</h2>'+(o?.precedent?'<div class=stamp>PRECEDENT SET: '+esc(o.precedent.toUpperCase())+'</div>':'')+(crosses(o)?'<div class=stamp>RED LINE CROSSED</div>':'')+'<p class=term id=mn></p><div id=rest></div>',[])
  await typeInto($('#mn'),means,70)
- $('#rest').innerHTML=gaugesHTML(w.g,fx)+'<div class=hist><b>it’s happened before: '+esc(dec.history.place)+', '+esc(dec.history.year)+'</b>'+esc(dec.history.text)+'</div>'
+ const long=o?.long||dec.long
+ $('#rest').innerHTML='<p class=poll>approval '+was+'% <span>→</span> '+now+'%</p>'+(long?'<div class=longv><p class="small dim">THE LONG VIEW</p><p>'+esc(long)+'</p></div>':'')+gaugesHTML(w.g,fx)+'<div class=hist><b>it’s happened before: '+esc(dec.history.place)+', '+esc(dec.history.year)+'</b>'+esc(dec.history.text)+'</div>'
  $('#rest').classList.add('fade')
  view_nav([[i+1<DAYS[d].decisions.length?'next decision':'end the day',()=>decide(d,i+1)]])
 }
 const FUT=g=>g.rules<25&&g.security>55?'1984':g.rules<25?'self-destruction':g.tech>55&&g.rules>55?'egalitarian utopia':g.tech>55&&g.washington>70?'benevolent dictator':g.tech>50&&g.security>55?'gatekeeper':g.tech<25&&g.public<30?'reversion':g.rules>55?'protector god':'libertarian utopia'
 function close(d){
  S.done[d]=true;save()
- const w=world(d),ch=S.choices[d],first=DAYS[d].decisions.find(x=>x.options&&x.options[ch[x.id]]?.head),head=first?first.options[ch[first.id]].head:DAYS[d].title.toUpperCase()
+ const w=world(d),ch=S.choices[d],decs=DAYS[d].decisions,lead=decs.find(x=>x.options&&x.options[ch[x.id]]?.head),lo=lead?lead.options[ch[lead.id]]:null,head=lo?lo.head:DAYS[d].title.toUpperCase()
  setPins([],0)
- const last=d===DAYS.length-1
- view('day '+d+'.','the next morning','<div class=paper><div class=mast>The Morning Desk</div><div class=date>'+fmtDate(Math.min(d+1,DAYS.length-1))+'</div><div class=head>'+esc(head)+'</div>'+DAYS[d].decisions.map(x=>{let c=ch[x.id];return '<p><b>'+esc(x.who.replace(/^./,m=>m.toUpperCase()))+'.</b> '+esc(x.kind==='isolate'?'Cut off: '+c.map(k=>x.items[k].label).join(', ')+'.':x.options[c].label.replace(/^./,m=>m.toUpperCase())+'.')+'</p>'}).join('')+'</div>'+gaugesHTML(w.g)+(w.prec.length?'<div class=ledger><p class="small dim">PRECEDENTS YOU HAVE SET</p>'+w.prec.map(p=>'<div>> '+esc(p)+'</div>').join('')+'</div>':'')+(last?'<div class=ledger><p class="small dim">WHERE THE WORLD IS DRIFTING</p><div>> '+FUT(w.g)+'</div></div>':''),[['next',next],['share',()=>share(d,head,w)]])
+ const last=d===DAYS.length-1,rest=decs.filter(x=>x!==lead)
+ const paper='<div class=paper><div class=mast>The Morning Desk</div><div class=meta><span>'+fmtDate(Math.min(d+1,DAYS.length-1))+'</span><span>approval '+approval(w.g)+'%</span></div><div class=head>'+esc(head)+'</div>'+(lo?.long?'<p class=stand>'+esc(lo.long)+'</p>':'')+(rest.length?'<div class=also>'+rest.map(x=>{let c=ch[x.id];return '<p><b>'+esc(cap(x.who))+'</b>'+esc(x.kind==='isolate'?'Cut off: '+c.map(k=>x.items[k].label).join(', ')+'.':cap(x.options[c].label)+'.')+'</p>'}).join('')+'</div>':'')+'</div>'
+ view('day '+d+'.','the next morning',paper+(w.pending?'<p class=pending>'+(w.pending===1?'One of your decisions is':w.pending+' of your decisions are')+' still in motion.</p>':'')+gaugesHTML(w.g)+(w.prec.length?'<div class=ledger><p class="small dim">PRECEDENTS YOU HAVE SET</p>'+w.prec.map(p=>'<div>> '+esc(p)+'</div>').join('')+'</div>':'')+(last?'<div class=ledger><p class="small dim">WHERE THE WORLD IS DRIFTING</p><div>> '+FUT(w.g)+'</div></div>':''),[['next',next],['share',()=>share(d,head,w)]],1)
 }
 async function share(d,head,w){
- const text='precedent. day '+d+'\n'+head.toLowerCase()+'\n'+G.map(k=>(GN[k]+'          ').slice(0,11)+'▮'.repeat(Math.round(w.g[k]/10))).join('\n')+'\n'+location.origin+location.pathname
+ const text='precedent. day '+d+'\n'+head.toLowerCase()+'\napproval '+approval(w.g)+'%\n'+G.map(k=>(GN[k]+'          ').slice(0,11)+'▮'.repeat(Math.round(w.g[k]/10))).join('\n')+'\n'+location.origin+location.pathname
  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$('#nav button:last-child').textContent='copied'}}catch{}
 }
 function waitScreen(i){
  setPins([],0)
  const tick=()=>{if(!$('#cd'))return;if(i<DAYS.length){let ms=opensAt(i)-new Date();if(ms<=0)return next();let h=ms/36e5|0,m=ms/6e4%60|0,s=ms/1e3%60|0;$('#cd').textContent=[h,m,s].map(x=>String(x).padStart(2,'0')).join(':')}setTimeout(tick,1000)}
  const w=world(DAYS.length-1)
- view('precedent.','',i<DAYS.length?'<p class="small dim">NEXT BRIEFING</p><h1 id=cd style="font-size:48px">--:--:--</h1>'+gaugesHTML(w.g):'<p class="small dim">THE REST OF JANUARY</p><h2>is being written.</h2>'+gaugesHTML(w.g),[['back',title,1]])
+ view('precedent.','',(i<DAYS.length?'<p class="small dim">NEXT BRIEFING</p><h1 id=cd style="font-size:48px">--:--:--</h1>':'<p class="small dim">THE REST OF JANUARY</p><h2>is being written.</h2>')+(w.pending?'<p class=pending>'+(w.pending===1?'One of your decisions is':w.pending+' of your decisions are')+' still in motion.</p>':'')+'<p class="small dim">APPROVAL '+approval(w.g)+'%</p>'+gaugesHTML(w.g),[['back',title,1]])
  tick()
 }
 buildMap().then(()=>{}).catch(()=>{})
