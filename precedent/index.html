@@ -9,7 +9,7 @@
 :root{--ink:#e9e6df;--dim:rgba(233,230,223,.55);--faint:rgba(233,230,223,.18);--bg:#0b0b0b}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--bg);color:var(--ink)}
-body{font:16px/1.45 "Courier New",ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+body{font:16px/1.45 Arial,'Helvetica Neue',Helvetica,sans-serif;letter-spacing:-.035em;overflow:hidden}
 #map{position:fixed;inset:0;width:100%;height:100%;display:block}
 #grain{position:fixed;inset:0;pointer-events:none;opacity:.11;z-index:50;background-size:180px}
 #scan{position:fixed;inset:0;pointer-events:none;z-index:49;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);opacity:.35}
@@ -24,13 +24,13 @@ button{font:inherit;color:inherit;background:none;border:1px solid var(--ink);pa
 button.ghost{border-color:var(--faint);color:var(--dim)}
 button:active{background:var(--ink);color:var(--bg)}
 button[disabled]{opacity:.3;pointer-events:none}
-h1{font-size:clamp(44px,13vw,72px);line-height:1;font-weight:700;letter-spacing:-.03em}
+h1{font-size:min(19vw,12dvh,110px);line-height:.98;font-weight:700;letter-spacing:-.075em;margin-left:-.05em}
 h2{font-size:21px;line-height:1.3;font-weight:700;margin-bottom:10px}
 p{margin-bottom:10px}
 .dim{color:var(--dim)}
 .small{font-size:13px}
 .term{white-space:pre-wrap;word-wrap:break-word}
-.cur{display:inline-block;width:.6em;height:1.05em;background:var(--ink);vertical-align:-.15em;animation:blink 1s steps(1) infinite;margin-left:1px}
+.cur{display:inline-block;width:.5em;height:1.05em;background:var(--ink);vertical-align:-.15em;animation:blink 1s steps(1) infinite;margin-left:1px}
 @keyframes blink{50%{opacity:0}}
 .boot{background:#050505;position:fixed;inset:0;z-index:30;padding:max(28px,env(safe-area-inset-top)) 22px 22px;font-size:15px}
 .boot .term{max-width:560px;margin:0 auto}
@@ -62,7 +62,7 @@ input.cmd{font:inherit;font-size:18px;background:transparent;color:var(--ink);bo
 .codes b{display:inline-block;min-width:96px}
 .paper{background:#e9e6df;color:#141414;margin:0 -6px;padding:16px 16px 18px;font-family:Georgia,"Times New Roman",serif;box-shadow:0 0 0 1px #000}
 .paper .mast{font-size:28px;font-weight:700;text-align:center;border-bottom:3px double #141414;padding-bottom:6px;letter-spacing:-.01em}
-.paper .date{font-size:12px;text-align:center;border-bottom:1px solid #141414;padding:4px 0;margin-bottom:12px;font-family:"Courier New",monospace}
+.paper .date{font-size:12px;text-align:center;border-bottom:1px solid #141414;padding:4px 0;margin-bottom:12px;font-family:Arial,Helvetica,sans-serif}
 .paper .head{font-size:27px;line-height:1.08;font-weight:700;margin-bottom:10px}
 .paper p{font-size:15px;line-height:1.4}
 .ledger{margin-top:14px;font-size:14px}
@@ -114,7 +114,7 @@ async function buildMap(){
  const draw=(geo,fill)=>{const polys=geo.type==='Polygon'?[geo.arcs]:geo.arcs;for(const off of [0,-360,360]){g.beginPath();for(const poly of polys)for(const r of poly){const pts=ring(r);pts.forEach(([lon,lat],k)=>{let [x,y]=px(lon+off,lat);k?g.lineTo(x,y):g.moveTo(x,y)});g.closePath()}g.fillStyle=fill;g.fill('evenodd');g.strokeStyle='rgba(233,230,223,.85)';g.lineWidth=1.6;g.stroke()}}
  for(const geo of t.geometries)draw(geo,geo.id==='826'?home:land)
  // a few compass ticks on the edge, like an old plotting table
- g.fillStyle='rgba(233,230,223,.4)';g.font='22px Courier New'
+ g.fillStyle='rgba(233,230,223,.4)';g.font='22px Arial'
  for(let lon=-180;lon<180;lon+=30){let [x]=px(lon,0);g.fillText(Math.abs(lon)+(lon<0?'W':lon?'E':''),x+6,M.H-14)}
  M.sheet=c
 }
@@ -153,7 +153,7 @@ function frame(now){
   g.setLineDash([3,5]);g.lineDashOffset=-T*12;g.strokeStyle='rgba(233,230,223,.7)';g.lineWidth=1;g.beginPath();g.moveTo(hx,hy);g.quadraticCurveTo(mx,my,x,y);g.stroke();g.setLineDash([])
   let r=6+((T*.8+k*.37)%1)*16;g.strokeStyle='rgba(233,230,223,'+(1-((T*.8+k*.37)%1)).toFixed(2)+')';g.beginPath();g.arc(x,y,r,0,7);g.stroke()
   g.fillStyle='#e9e6df';g.fillRect(x-3,y-3,6,6)
-  g.font='12px Courier New';g.fillText(p.name.toUpperCase(),x+9,y-7)
+  g.font='bold 12px Arial';g.fillText(p.name.toUpperCase(),x+9,y-7)
  })
  if(t.top){g.strokeStyle='#e9e6df';g.lineWidth=1.5;g.beginPath();g.moveTo(hx-7,hy);g.lineTo(hx+7,hy);g.moveTo(hx,hy-7);g.lineTo(hx,hy+7);g.stroke()}
 }
