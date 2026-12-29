@@ -84,7 +84,7 @@ function view(title,right,body,buttons,action){
 }
 function home(){watching=false;sky.reset();clearTimeout(moveTimer);leaveRoom();
  locked=false;phase=0;goal=N;mode='';qs=null;answers=historyRows=ballots=null;round=0
- view('how to play',date,'<h1>dilemo.</h1>'+(get(stamp)===null?'':'<p id=tomorrow>'+tomorrow()+'</p>'),[['solo',solo],['multiplayer',multi]])
+ view('how to play',date,'<h1>dilemo.</h1>'+(get(stamp)===null?'':'<p id=tomorrow>'+tomorrow()+'</p>'),[['solo',solo],['multiplayer',multi],['precedent. beta',()=>location.href='/precedent/',1]])
  $('header button').onclick=rules
 }
 

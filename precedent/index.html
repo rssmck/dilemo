@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>precedent.</title>
+<meta name="theme-color" content="#0b0b0b">
+<style>
+:root{--ink:#e9e6df;--dim:rgba(233,230,223,.55);--faint:rgba(233,230,223,.18);--bg:#0b0b0b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink)}
+body{font:16px/1.45 "Courier New",ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
+#map{position:fixed;inset:0;width:100%;height:100%;display:block}
+#grain{position:fixed;inset:0;pointer-events:none;opacity:.11;z-index:50;background-size:180px}
+#scan{position:fixed;inset:0;pointer-events:none;z-index:49;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);opacity:.35}
+#vig{position:fixed;inset:0;pointer-events:none;z-index:48;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,0,0,.75) 100%)}
+main{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--dim)}
+header b{color:var(--ink);font-weight:700;font-size:15px}
+#body{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 0 6px;scrollbar-width:none}
+#body::-webkit-scrollbar{display:none}
+nav{display:flex;flex-direction:column;gap:8px;padding-top:10px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--ink);padding:13px 14px;text-align:left;cursor:pointer;width:100%;font-size:16px;line-height:1.25}
+button.ghost{border-color:var(--faint);color:var(--dim)}
+button:active{background:var(--ink);color:var(--bg)}
+button[disabled]{opacity:.3;pointer-events:none}
+h1{font-size:clamp(44px,13vw,72px);line-height:1;font-weight:700;letter-spacing:-.03em}
+h2{font-size:21px;line-height:1.3;font-weight:700;margin-bottom:10px}
+p{margin-bottom:10px}
+.dim{color:var(--dim)}
+.small{font-size:13px}
+.term{white-space:pre-wrap;word-wrap:break-word}
+.cur{display:inline-block;width:.6em;height:1.05em;background:var(--ink);vertical-align:-.15em;animation:blink 1s steps(1) infinite;margin-left:1px}
+@keyframes blink{50%{opacity:0}}
+.boot{background:#050505;position:fixed;inset:0;z-index:30;padding:max(28px,env(safe-area-inset-top)) 22px 22px;font-size:15px}
+.boot .term{max-width:560px;margin:0 auto}
+.cable{border-top:1px solid var(--faint);padding:11px 0;cursor:pointer;display:flex;gap:12px;align-items:baseline}
+.cable:last-child{border-bottom:1px solid var(--faint)}
+.cable .g{font-size:12px;border:1px solid var(--dim);padding:0 4px;color:var(--dim);flex:none}
+.cable .t{flex:1}
+.cable .from{font-size:12px;color:var(--dim);display:block}
+.cable.read .t{color:var(--dim)}
+.cable .new{font-size:12px}
+.mapgap{height:38vh;pointer-events:none}
+.sheet{background:rgba(11,11,11,.93);margin:0 -20px;padding:14px 20px 4px;border-top:1px solid var(--faint)}
+.dig{border-left:2px solid var(--ink);padding-left:12px;margin-top:14px}
+.stamp{display:inline-block;border:2px solid var(--ink);padding:4px 8px;font-weight:700;margin:6px 0 12px;transform:rotate(-1.5deg)}
+.hist{border:1px dashed var(--dim);padding:12px;margin-top:16px;font-size:14px}
+.hist b{display:block;margin-bottom:6px}
+.gauges{margin-top:8px}
+.gauge{display:flex;align-items:center;gap:10px;font-size:13px;margin:5px 0}
+.gauge .n{width:92px;flex:none;color:var(--dim)}
+.gauge .bar{flex:1;height:10px;display:flex;gap:2px}
+.gauge .bar i{flex:1;background:var(--faint)}
+.gauge .bar i.on{background:var(--ink)}
+.gauge .d{width:34px;text-align:right;flex:none}
+.chips{display:flex;flex-direction:column;gap:8px}
+.chips button.on{background:var(--ink);color:var(--bg)}
+input.cmd{font:inherit;font-size:18px;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--ink);width:100%;padding:8px 0;outline:none;text-transform:uppercase;border-radius:0}
+.codes{margin:12px 0;font-size:14px}
+.codes div{margin:4px 0}
+.codes b{display:inline-block;min-width:96px}
+.paper{background:#e9e6df;color:#141414;margin:0 -6px;padding:16px 16px 18px;font-family:Georgia,"Times New Roman",serif;box-shadow:0 0 0 1px #000}
+.paper .mast{font-size:28px;font-weight:700;text-align:center;border-bottom:3px double #141414;padding-bottom:6px;letter-spacing:-.01em}
+.paper .date{font-size:12px;text-align:center;border-bottom:1px solid #141414;padding:4px 0;margin-bottom:12px;font-family:"Courier New",monospace}
+.paper .head{font-size:27px;line-height:1.08;font-weight:700;margin-bottom:10px}
+.paper p{font-size:15px;line-height:1.4}
+.ledger{margin-top:14px;font-size:14px}
+.ledger div{margin:4px 0}
+.seat{display:flex;justify-content:space-between}
+.fade{animation:fade .5s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="vig"></div><div id="scan"></div><div id="grain"></div>
+<main><header><b id="hl">precedent.</b><span id="hr">beta</span></header><div id="body"></div><nav id="nav"></nav></main>
+<script src="content.js"></script>
+<script>
+const $=s=>document.querySelector(s)
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const G=['security','money','energy','tech','public','washington','europe','rules']
+const GN={security:'security',money:'money',energy:'energy',tech:'tech',public:'the public',washington:'washington',europe:'europe',rules:'the rules'}
+const BASE={security:42,money:38,energy:34,tech:31,public:36,washington:62,europe:52,rules:44}
+const preview=/[?&]preview/.test(location.search)
+const KEY='precedent.v1'
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||{seat:null,choices:{},digs:{},read:{},done:{}}
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S))
+
+// grain
+;(()=>{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d'),d=x.createImageData(180,180);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255|0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);$('#grain').style.backgroundImage='url('+c.toDataURL()+')'})()
+
+// ---------- the map: an old war room chart, hatched land, dotted links ----------
+const M={sheet:null,W:4096,H:1600,lat0:80,lat1:-58,cam:null,to:null,pts:[],t0:performance.now(),home:'london'}
+const px=(lon,lat)=>[(lon+180)/360*M.W,(M.lat0-lat)/(M.lat0-M.lat1)*M.H]
+async function buildMap(){
+ const t=await (await fetch('world.json')).json(),[sx,sy]=t.transform.scale,[tx,ty]=t.transform.translate
+ const arcs=t.arcs.map(a=>{let x=0,y=0;return a.map(([dx,dy])=>{x+=dx;y+=dy;return [x*sx+tx,y*sy+ty]})})
+ const ring=ids=>{let out=[];ids.forEach((i,k)=>{let a=i<0?arcs[~i].slice().reverse():arcs[i];out=out.concat(k?a.slice(1):a)});for(let k=1;k<out.length;k++){let d=out[k][0]-out[k-1][0];if(d>180)out[k]=[out[k][0]-360,out[k][1]];else if(d<-180)out[k]=[out[k][0]+360,out[k][1]]}return out}
+ const c=document.createElement('canvas');c.width=M.W;c.height=M.H;const g=c.getContext('2d')
+ g.fillStyle='#0d0d0c';g.fillRect(0,0,M.W,M.H)
+ // sea: faint horizontal survey lines
+ g.strokeStyle='rgba(233,230,223,.045)';g.lineWidth=1
+ for(let y=0;y<M.H;y+=7){g.beginPath();g.moveTo(0,y);g.lineTo(M.W,y);g.stroke()}
+ // graticule, dotted
+ g.setLineDash([2,7]);g.strokeStyle='rgba(233,230,223,.16)'
+ for(let lon=-180;lon<=180;lon+=15){let [x]=px(lon,0);g.beginPath();g.moveTo(x,0);g.lineTo(x,M.H);g.stroke()}
+ for(let lat=-45;lat<=75;lat+=15){let [,y]=px(0,lat);g.beginPath();g.moveTo(0,y);g.lineTo(M.W,y);g.stroke()}
+ g.setLineDash([])
+ // hatch patterns
+ const hatch=(gap,w,a,cross)=>{const p=document.createElement('canvas');p.width=p.height=gap;const q=p.getContext('2d');q.strokeStyle='rgba(233,230,223,'+a+')';q.lineWidth=w;q.beginPath();q.moveTo(0,gap);q.lineTo(gap,0);q.moveTo(-gap/2,gap/2);q.lineTo(gap/2,-gap/2);q.moveTo(gap/2,gap*1.5);q.lineTo(gap*1.5,gap/2);if(cross){q.moveTo(0,0);q.lineTo(gap,gap)}q.stroke();return g.createPattern(p,'repeat')}
+ const land=hatch(9,1.3,.34),home=hatch(6,1.4,.75,1)
+ const draw=(geo,fill)=>{const polys=geo.type==='Polygon'?[geo.arcs]:geo.arcs;for(const off of [0,-360,360]){g.beginPath();for(const poly of polys)for(const r of poly){const pts=ring(r);pts.forEach(([lon,lat],k)=>{let [x,y]=px(lon+off,lat);k?g.lineTo(x,y):g.moveTo(x,y)});g.closePath()}g.fillStyle=fill;g.fill('evenodd');g.strokeStyle='rgba(233,230,223,.85)';g.lineWidth=1.6;g.stroke()}}
+ for(const geo of t.geometries)draw(geo,geo.id==='826'?home:land)
+ // a few compass ticks on the edge, like an old plotting table
+ g.fillStyle='rgba(233,230,223,.4)';g.font='22px Courier New'
+ for(let lon=-180;lon<180;lon+=30){let [x]=px(lon,0);g.fillText(Math.abs(lon)+(lon<0?'W':lon?'E':''),x+6,M.H-14)}
+ M.sheet=c
+}
+function setPins(list,zoom){
+ M.pts=list.map(p=>({name:p,ll:PLACES[p]})).filter(p=>p.ll)
+ const all=M.pts.map(p=>px(...p.ll)).concat([px(...PLACES[M.home])])
+ if(!zoom||!all.length){M.to=wide();return}
+ let xs=all.map(a=>a[0]),ys=all.map(a=>a[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys)
+ M.to={cx:(x0+x1)/2,cy:(y0+y1)/2,w:Math.max(x1-x0,260)*1.35+120,h:Math.max(y1-y0,200)*1.35+90,top:1}
+}
+const wide=()=>{let [x,y]=px(5,42);return {cx:x,cy:y,w:900,h:M.H*.8,top:0}}
+function frame(now){
+ requestAnimationFrame(frame)
+ const cv=$('#map'),dpr=Math.min(devicePixelRatio||1,2),W=cv.clientWidth,H=cv.clientHeight
+ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0b0b0b';g.fillRect(0,0,W,H)
+ if(!M.sheet)return
+ if(!M.to)M.to=wide()
+ if(!M.cam)M.cam={...M.to}
+ const c=M.cam,t=M.to;for(const k of ['cx','cy','w','h'])c[k]+=(t[k]-c[k])*.06
+ const viewH=t.top?H*.4:H
+ // fit the target region into the view, keeping the map's proportions
+ const s=t.top?Math.min(W/c.w,viewH/c.h):Math.max(W/c.w,viewH/c.h)
+ const drift=t.top?0:Math.sin(now/9000)*40
+ let ox=W/2-(c.cx+drift)*s,oy=(t.top?viewH*.58:H*.4)-c.cy*s
+ M.a=(M.a??.6)+((t.top?.95:M.dim?.22:.6)-(M.a??.6))*.06;g.globalAlpha=M.a
+ for(const k of [-1,0,1])g.drawImage(M.sheet,ox+k*M.W*s,oy,M.W*s,M.H*s)
+ g.globalAlpha=1
+ const P=ll=>{let [x,y]=px(...ll);return [ox+x*s,oy+y*s]}
+ const [hx,hy]=P(PLACES[M.home])
+ const T=(now-M.t0)/1000
+ M.pts.forEach((p,k)=>{
+  let [x,y]=P(p.ll)
+  // dotted arc from home
+  let mx=(hx+x)/2,my=(hy+y)/2-Math.hypot(x-hx,y-hy)*.22
+  g.setLineDash([3,5]);g.lineDashOffset=-T*12;g.strokeStyle='rgba(233,230,223,.7)';g.lineWidth=1;g.beginPath();g.moveTo(hx,hy);g.quadraticCurveTo(mx,my,x,y);g.stroke();g.setLineDash([])
+  let r=6+((T*.8+k*.37)%1)*16;g.strokeStyle='rgba(233,230,223,'+(1-((T*.8+k*.37)%1)).toFixed(2)+')';g.beginPath();g.arc(x,y,r,0,7);g.stroke()
+  g.fillStyle='#e9e6df';g.fillRect(x-3,y-3,6,6)
+  g.font='12px Courier New';g.fillText(p.name.toUpperCase(),x+9,y-7)
+ })
+ if(t.top){g.strokeStyle='#e9e6df';g.lineWidth=1.5;g.beginPath();g.moveTo(hx-7,hy);g.lineTo(hx+7,hy);g.moveTo(hx,hy-7);g.lineTo(hx,hy+7);g.stroke()}
+}
+requestAnimationFrame(frame)
+
+// ---------- typing ----------
+let skip=false
+addEventListener('pointerdown',()=>{skip=true})
+function typeInto(el,text,cps=55){
+ return new Promise(res=>{
+  skip=false;let i=0,cur=document.createElement('span');cur.className='cur';el.textContent='';el.appendChild(cur)
+  const tick=()=>{if(skip){el.textContent=text;el.appendChild(cur);return res()}
+   let n=Math.max(1,Math.round(cps/30));i=Math.min(text.length,i+n);el.textContent=text.slice(0,i);el.appendChild(cur)
+   if(i>=text.length)return res();setTimeout(tick,1000/30)}
+  tick()
+ })
+}
+
+// ---------- the world, replayed from your choices ----------
+const today=()=>{let d=new Date();return d}
+const opensAt=i=>{let [y,m,d]=DAYS[i].date.split('-').map(Number);return new Date(y,m-1,d,7,0,0)}
+const isOpen=i=>i===0||preview||today()>=opensAt(i)
+function world(upto){
+ let g={...BASE},flags=new Set(),prec=[],later=[],log={}
+ for(let d=0;d<=upto&&d<DAYS.length;d++){
+  let morning=later.filter(l=>l.day===d);log[d]=morning
+  morning.forEach(l=>add(g,l.fx))
+  let ch=S.choices[d]||{}
+  DAYS[d].decisions.forEach(dec=>{
+   let c=ch[dec.id];if(c===undefined)return
+   if(dec.kind==='isolate'){dec.items.forEach((it,k)=>{if(c.includes(k))add(g,it.fx);else if(it.miss)later.push(it.miss)})}
+   else{let o=dec.options[c];add(g,o.fx);if(o.flag)flags.add(o.flag);if(o.precedent)prec.push(o.precedent);if(o.later)later.push(o.later)}
+  })
+ }
+ return {g,flags,prec,log}
+}
+const add=(g,fx)=>{for(let k in fx||{})g[k]=Math.max(0,Math.min(100,g[k]+fx[k]))}
+const fxOf=(dec,c)=>{if(dec.kind==='isolate'){let f={};dec.items.forEach((it,k)=>{if(c.includes(k))for(let x in it.fx)f[x]=(f[x]||0)+it.fx[x]});return f}return dec.options[c].fx}
+const cablesFor=(d,flags)=>DAYS[d].cables.filter(c=>(!c.if||flags.has(c.if))&&(!c.unless||!flags.has(c.unless)))
+const fmtDate=i=>new Date(DAYS[i].date+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).toUpperCase().replace(/,/g,'')
+function gaugesHTML(g,delta){
+ return '<div class=gauges>'+G.map(k=>{let v=Math.round(g[k]),on=Math.round(v/5),d=delta?.[k]
+  return '<div class=gauge><span class=n>'+GN[k]+'</span><span class=bar>'+Array.from({length:20},(_,i)=>'<i'+(i<on?' class=on':'')+'></i>').join('')+'</span><span class=d>'+(d?(d>0?'+':'')+d:'')+'</span></div>'}).join('')+'</div>'
+}
+
+// ---------- screens ----------
+function view(left,right,html,buttons){
+ M.dim=!['','precedent.'].includes(left)&&!(M.to&&M.to.top)
+ $('#hl').textContent=left;$('#hr').textContent=right;const b=$('#body');b.innerHTML=html;b.scrollTop=0;b.firstElementChild?.classList.add('fade')
+ const nav=$('#nav');nav.innerHTML='';(buttons||[]).forEach(([t,fn,ghost])=>{let x=document.createElement('button');x.textContent=t;if(ghost)x.className='ghost';x.onclick=fn;nav.appendChild(x)})
+}
+function title(){
+ setPins([],0)
+ view('','beta','<div style="height:44vh"></div><h1>precedent.</h1>',[[S.seat?'continue':'begin',S.seat?next:seat],['how to play',how,1]])
+}
+function how(){
+ view('precedent.','how to play','<h2>how to play</h2><p>You work behind the government of a country. Every morning a new day of the crisis opens: real events from the news, and the intelligence nobody else sees.</p><p>Read the cables. You can ask for more on two of them a day, and what you find changes what the right call is.</p><p>Then make the day’s decisions. Each one moves the country’s security, money, energy, tech, the public, and its ties with Washington and Europe. Some decisions come back days later.</p><p>Some set a precedent. Once a powerful country gets away with something, everyone else can do it too, and that includes you.</p><p>One day opens each morning at 7am. You can catch up on days you missed, but you can’t play ahead.</p><p class=dim>The events are real, as reported up to the day each month is written. The intelligence, the people and the consequences are invented.</p>',[['back',title]])
+}
+function seat(){
+ view('precedent.','','<h2>who are you working for?</h2>',[['united kingdom',()=>{S.seat='uk';save();next()}],['united states  (february)',null,1],['china  (february)',null,1],['russia  (february)',null,1],['back',title,1]])
+ document.querySelectorAll('nav button').forEach((b,k)=>{if(k>0&&k<4)b.disabled=true})
+}
+function current(){for(let i=0;i<DAYS.length;i++)if(!S.done[i])return isOpen(i)?i:-1-i;return 'end'}
+function next(){
+ let d=current()
+ if(d==='end')return waitScreen(DAYS.length)
+ if(d<0)return waitScreen(-1-d)
+ boot(d)
+}
+async function boot(d){
+ const w=world(d-1),cab=cablesFor(d,w.flags)
+ $('#body').innerHTML='';$('#nav').innerHTML=''
+ const el=document.createElement('div');el.className='boot';el.innerHTML='<div class=term></div>';document.body.appendChild(el)
+ const lines=['CABINET OFFICE  /  BRIEFING ROOM 2','SECURE TERMINAL 14','',fmtDate(d)+'  06:58','DAY '+d+'.  '+DAYS[d].title.toUpperCase(),'',...(w.log[d]?.length?['OVERNIGHT:',...w.log[d].map(l=>'> '+l.text),'']:[]),cab.length+' CABLES WAITING.  2 REQUESTS AUTHORISED.','','TAP TO OPEN']
+ await typeInto(el.firstChild,lines.join('\n'),70)
+ await new Promise(r=>setTimeout(r,250))
+ el.onclick=()=>{el.remove();desk(d)}
+}
+function desk(d){
+ const w=world(d-1),cab=cablesFor(d,w.flags),read=S.read[d]||[],digs=S.digs[d]||[],left=2-digs.length
+ setPins([...new Set(cab.map(c=>c.at))],1)
+ const ch=S.choices[d]||{},n=DAYS[d].decisions.length,made=DAYS[d].decisions.filter(x=>ch[x.id]!==undefined).length
+ view('day '+d+'.',left+(left===1?' request':' requests')+' left','<div class=mapgap></div><div class=sheet><p class="small dim">'+fmtDate(d)+'</p>'+cab.map((c,k)=>'<div class="cable'+(read.includes(k)?' read':'')+'" data-k='+k+'><span class=g>'+c.grade+'</span><span class=t><span class=from>'+esc(c.at.toUpperCase())+'</span>'+esc(c.head)+'</span>'+(digs.includes(k)?'<span class=new>+</span>':'')+'</div>').join('')+'</div>',
+  [[made?'decisions ('+made+' of '+n+' made)':'to the decisions',()=>decide(d,0)],['back',title,1]])
+ document.querySelectorAll('.cable').forEach(el=>el.onclick=()=>cable(d,+el.dataset.k))
+}
+async function cable(d,k){
+ const w=world(d-1),c=cablesFor(d,w.flags)[k],digs=S.digs[d]||(S.digs[d]=[]),left=2-digs.length
+ ;(S.read[d]||(S.read[d]=[])).includes(k)||S.read[d].push(k);save()
+ setPins([c.at],1)
+ view(c.at,'grade '+c.grade,'<div class=mapgap></div><div class=sheet><p class="small dim">'+esc(c.head.toUpperCase())+'</p><p class=term id=ct></p><div id=dg></div></div>',[])
+ await typeInto($('#ct'),c.text,80)
+ const showDig=async()=>{let x=document.createElement('div');x.className='dig';x.innerHTML='<p class="small dim">FURTHER</p><p class=term></p>';$('#dg').appendChild(x);await typeInto(x.lastChild,c.dig,70)}
+ if(digs.includes(k)&&c.dig)await showDig()
+ const btns=[]
+ if(c.dig&&!digs.includes(k))btns.push([left?'dig deeper ('+left+' left)':'no requests left',async()=>{if(!left)return;digs.push(k);save();$('#nav').innerHTML='';await showDig();$('#nav').innerHTML='';view_nav([['back to the cables',()=>desk(d)]])}])
+ btns.push(['back to the cables',()=>desk(d)])
+ view_nav(btns)
+ if(c.dig&&!digs.includes(k)&&!left)$('#nav button').disabled=true
+}
+function view_nav(buttons){const nav=$('#nav');nav.innerHTML='';buttons.forEach(([t,fn,ghost])=>{let x=document.createElement('button');x.textContent=t;if(ghost)x.className='ghost';x.onclick=fn;nav.appendChild(x)})}
+async function decide(d,i){
+ const decs=DAYS[d].decisions,ch=S.choices[d]||(S.choices[d]={})
+ while(i<decs.length&&ch[decs[i].id]!==undefined)i++
+ if(i>=decs.length)return close(d)
+ const dec=decs[i]
+ setPins([],0)
+ view('day '+d+'.',(i+1)+' of '+decs.length,'<p class="small dim">FROM '+esc(dec.who.toUpperCase())+'</p><h2 class=term id=ask></h2><div id=opts></div>',[['back to the cables',()=>desk(d),1]])
+ await typeInto($('#ask'),dec.ask,60)
+ const pick=c=>{ch[dec.id]=c;save();outcome(d,i,c)}
+ if(dec.kind==='type'){
+  $('#opts').innerHTML='<div class=codes>'+dec.options.map(o=>'<div><b>'+o.code+'</b>'+esc(o.label)+'</div>').join('')+'</div><input class=cmd id=cmd autocomplete=off autocapitalize=characters spellcheck=false enterkeyhint=send placeholder="&gt;">'
+  const inp=$('#cmd'),go=()=>{let v=inp.value.trim().toUpperCase();if(!v)return inp.focus();let k=dec.options.findIndex(o=>o.code===v||o.code.startsWith(v)&&v.length>=2);if(k<0){inp.value='';inp.placeholder='> NOT RECOGNISED';return}pick(k)}
+  inp.onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>inp.focus(),60)
+  view_nav([['send',go],['back to the cables',()=>desk(d),1]])
+ }else if(dec.kind==='isolate'){
+  let sel=[]
+  $('#opts').innerHTML='<div class=chips>'+dec.items.map(it=>'<button>'+esc(it.label)+'</button>').join('')+'</div>'
+  const btn=()=>{$('#nav button').textContent=sel.length===dec.pick?'cut them off':'pick '+(dec.pick-sel.length)+' more';$('#nav button').disabled=sel.length!==dec.pick}
+  document.querySelectorAll('.chips button').forEach((b,k)=>b.onclick=()=>{let j=sel.indexOf(k);if(j>=0)sel.splice(j,1);else if(sel.length<dec.pick)sel.push(k);else return;b.classList.toggle('on',j<0);btn()})
+  view_nav([['pick 3',()=>pick(sel.slice())],['back to the cables',()=>desk(d),1]]);btn()
+ }else{
+  $('#opts').innerHTML='';view_nav([...dec.options.map((o,k)=>[o.label,()=>pick(k)]),['back to the cables',()=>desk(d),1]])
+ }
+}
+async function outcome(d,i,c){
+ const dec=DAYS[d].decisions[i],w=world(d),fx=fxOf(dec,c)
+ const o=dec.kind==='isolate'?null:dec.options[c]
+ const means=o?o.means:'Three systems go dark until Monday. The rest stay up and hope.'
+ view('day '+d+'.','what it means','<h2>'+esc(o?o.label:'cut off: '+c.map(k=>dec.items[k].label).join(', '))+'</h2>'+(o?.precedent?'<div class=stamp>PRECEDENT SET: '+esc(o.precedent.toUpperCase())+'</div>':'')+'<p class=term id=mn></p><div id=rest></div>',[])
+ await typeInto($('#mn'),means,70)
+ $('#rest').innerHTML=gaugesHTML(w.g,fx)+'<div class=hist><b>it’s happened before: '+esc(dec.history.place)+', '+esc(dec.history.year)+'</b>'+esc(dec.history.text)+'</div>'
+ $('#rest').classList.add('fade')
+ view_nav([[i+1<DAYS[d].decisions.length?'next decision':'end the day',()=>decide(d,i+1)]])
+}
+const FUT=g=>g.rules<25&&g.security>55?'1984':g.rules<25?'self-destruction':g.tech>55&&g.rules>55?'egalitarian utopia':g.tech>55&&g.washington>70?'benevolent dictator':g.tech>50&&g.security>55?'gatekeeper':g.tech<25&&g.public<30?'reversion':g.rules>55?'protector god':'libertarian utopia'
+function close(d){
+ S.done[d]=true;save()
+ const w=world(d),ch=S.choices[d],first=DAYS[d].decisions.find(x=>x.options&&x.options[ch[x.id]]?.head),head=first?first.options[ch[first.id]].head:DAYS[d].title.toUpperCase()
+ setPins([],0)
+ const last=d===DAYS.length-1
+ view('day '+d+'.','the next morning','<div class=paper><div class=mast>The Morning Desk</div><div class=date>'+fmtDate(Math.min(d+1,DAYS.length-1))+'</div><div class=head>'+esc(head)+'</div>'+DAYS[d].decisions.map(x=>{let c=ch[x.id];return '<p><b>'+esc(x.who.replace(/^./,m=>m.toUpperCase()))+'.</b> '+esc(x.kind==='isolate'?'Cut off: '+c.map(k=>x.items[k].label).join(', ')+'.':x.options[c].label.replace(/^./,m=>m.toUpperCase())+'.')+'</p>'}).join('')+'</div>'+gaugesHTML(w.g)+(w.prec.length?'<div class=ledger><p class="small dim">PRECEDENTS YOU HAVE SET</p>'+w.prec.map(p=>'<div>> '+esc(p)+'</div>').join('')+'</div>':'')+(last?'<div class=ledger><p class="small dim">WHERE THE WORLD IS DRIFTING</p><div>> '+FUT(w.g)+'</div></div>':''),[['next',next],['share',()=>share(d,head,w)]])
+}
+async function share(d,head,w){
+ const text='precedent. day '+d+'\n'+head.toLowerCase()+'\n'+G.map(k=>(GN[k]+'          ').slice(0,11)+'▮'.repeat(Math.round(w.g[k]/10))).join('\n')+'\n'+location.origin+location.pathname
+ try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$('#nav button:last-child').textContent='copied'}}catch{}
+}
+function waitScreen(i){
+ setPins([],0)
+ const tick=()=>{if(!$('#cd'))return;if(i<DAYS.length){let ms=opensAt(i)-new Date();if(ms<=0)return next();let h=ms/36e5|0,m=ms/6e4%60|0,s=ms/1e3%60|0;$('#cd').textContent=[h,m,s].map(x=>String(x).padStart(2,'0')).join(':')}setTimeout(tick,1000)}
+ const w=world(DAYS.length-1)
+ view('precedent.','',i<DAYS.length?'<p class="small dim">NEXT BRIEFING</p><h1 id=cd style="font-size:48px">--:--:--</h1>'+gaugesHTML(w.g):'<p class="small dim">THE REST OF JANUARY</p><h2>is being written.</h2>'+gaugesHTML(w.g),[['back',title,1]])
+ tick()
+}
+buildMap().then(()=>{}).catch(()=>{})
+title()
+</script>
+</body>
+</html>
