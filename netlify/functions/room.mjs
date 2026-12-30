@@ -7,7 +7,7 @@
 //   r/<i>             { answers, scores }     the result, written once everyone has voted
 import { getStore } from '@netlify/blobs'
 
-const MAX = { couples: 2, duel: 2, party: 10, 'after dark': 10, 'with someone': 2, unhinged: 10, ridiculous: 10, wild: 10 }
+const MAX = { NYE: 10, couples: 2, duel: 2, party: 10, 'after dark': 10, 'with someone': 2, unhinged: 10, ridiculous: 10, wild: 10 }
 const DUO = ['couples', 'duel', 'after dark', 'with someone']
 const ok = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 const token = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('')
@@ -17,6 +17,17 @@ const qid = s => { let h = 5381; for (const ch of s) h = (Math.imul(h, 33) ^ ch.
 const seenList = x => Array.isArray(x) ? x.slice(-3000).filter(k => typeof k === 'string' && /^[a-z0-9]{1,10}$/.test(k)) : []
 const okId = x => typeof x === 'string' && /^[a-z0-9]{8,24}$/.test(x)
 
+// NYE: games are 100 long; a split question has a yes side and a no side, chosen by how the room just answered
+const LEN = { NYE: 100 }
+const limit = m => Math.min(m.deck.length, m.len || m.deck.length)
+function deal(meta, res) {
+  meta.i++
+  const q = meta.deck[meta.i]
+  if (q && q[1].includes('^^')) {
+    const a = res?.answers || [], y = a.filter(x => x[1] === 1).length, n = a.filter(x => x[1] === 0).length
+    const [yes, no] = q[1].split('^^'); q[1] = y >= n ? yes : no
+  }
+}
 // with someone: a new pick once about five questions have gone, at the end of a chain
 const pickDue = m => m.deck[m.i + 1] && m.deck[m.i][2] !== m.deck[m.i + 1][2] && (m.since || 0) >= 5
 
@@ -57,10 +68,12 @@ export default async req => {
 
   if (b.op === 'create') {
     const mode = MAX[b.mode] ? b.mode : 'party'
-    const deck = Array.isArray(b.deck) ? b.deck.slice(0, 400).filter(q => Array.isArray(q) && typeof q[0] === 'string' && typeof q[1] === 'string').map((q, k) => [q[0].slice(0, 40), q[1].slice(0, 400), Number.isInteger(q[2]) ? q[2] : 100000 + k]) : []
+    const deck = Array.isArray(b.deck) ? b.deck.slice(0, MAX[b.mode] && b.mode === 'NYE' ? 600 : 400).filter(q => Array.isArray(q) && typeof q[0] === 'string' && typeof q[1] === 'string').map((q, k) => [q[0].slice(0, 40), q[1].slice(0, 600), Number.isInteger(q[2]) ? q[2] : 100000 + k]) : []
     if (!deck.length) return ok({ error: 'no questions' }, 400)
     const id = token(12), pid = token(16), at = Date.now()
-    await store.setJSON(`${id}/meta`, { mode, max: MAX[mode], deck, host: pid, i: -1, ended: false, broken: false, at })
+    const tiers = {}
+    if (mode === 'NYE' && b.tiers && typeof b.tiers === 'object') for (const [k, v] of Object.entries(b.tiers).slice(0, 40)) if (typeof k === 'string' && Number.isInteger(v) && v >= 1 && v <= 4) tiers[k.slice(0, 40)] = v
+    await store.setJSON(`${id}/meta`, { mode, max: MAX[mode], deck, host: pid, i: -1, ended: false, broken: false, at, len: LEN[mode], tiers })
     await store.setJSON(`${id}/p/${pid}`, { name: clean(b.name), at })
     await store.setJSON(`${id}/s/${pid}`, seenList(b.seen))
     return ok({ id, pid })
@@ -84,17 +97,18 @@ export default async req => {
   if (!me) return ok({ closed: true })
   const isHost = b.pid === meta.host
 
-  if (b.op === 'say' && meta.mode === 'with someone') {
+  if (b.op === 'say' && ['with someone', 'NYE'].includes(meta.mode)) {
     const t = String(b.t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 200)
     if (t) {
       const list = await players(store, b.id), n = list.findIndex(p => p.pid === b.pid) + 1
       const chat = await store.get(`${b.id}/chat`, { type: 'json' }) || []
-      chat.push([n, t, (chat[chat.length - 1]?.[2] || 0) + 1])
-      await store.setJSON(`${b.id}/chat`, chat.slice(-40))
+      const to = meta.mode === 'NYE' && Number.isInteger(b.to) && b.to > 0 && b.to <= list.length && b.to !== n ? b.to : 0
+      chat.push([n, t, (chat[chat.length - 1]?.[2] || 0) + 1, to])
+      await store.setJSON(`${b.id}/chat`, chat.slice(-80))
     }
   }
   // with someone: either player can move things on; everywhere else it's the host
-  if (b.op === 'next' && (isHost || meta.mode === 'with someone') && !meta.ended) {
+  if (b.op === 'next' && (isHost || ['with someone', 'NYE'].includes(meta.mode)) && !meta.ended && !(meta.mode === 'NYE' && (meta.i + 1) % 10 === 0)) {
     const list = await players(store, b.id)
     const res = meta.i >= 0 ? await result(store, b.id, meta, list) : null
     const ready = meta.i === -1 && list.length > (meta.max === 2 || ['wild', 'unhinged', 'ridiculous'].includes(meta.mode) ? 1 : 2)
@@ -112,11 +126,11 @@ export default async req => {
           meta.deck = fresh.concat(groups.filter(g => !fresh.includes(g))).flatMap(g => g.qs)
         }
       }
-      if (meta.i + 1 < meta.deck.length) { meta.i++; meta.since = (meta.since || 0) + 1; await store.setJSON(`${b.id}/meta`, meta) }
+      if (meta.i + 1 < limit(meta)) { deal(meta, res); meta.since = (meta.since || 0) + 1; await store.setJSON(`${b.id}/meta`, meta) }
     }
   }
   // after dark and unhinged: anyone can shuffle the question everyone's looking at, until it's been answered
-  if (b.op === 'shuffle' && ['after dark', 'with someone', 'unhinged', 'ridiculous', 'wild'].includes(meta.mode) && meta.i >= 0 && meta.i + 1 < meta.deck.length && (b.k ?? 0) === (meta.k || 0)) {
+  if (b.op === 'shuffle' && ['after dark', 'with someone', 'unhinged', 'ridiculous', 'wild', 'NYE'].includes(meta.mode) && meta.i >= 0 && meta.i + 1 < meta.deck.length && (b.k ?? 0) === (meta.k || 0)) {
     const list = await players(store, b.id)
     const res = await result(store, b.id, meta, list)
     if (!res?.answers) {
@@ -164,6 +178,30 @@ export default async req => {
       await store.setJSON(`${b.id}/meta`, meta)
     }
   }
+  // NYE: before every round of ten, the next player in turn rolls; the dice pick the category, hotter as the night goes on
+  if (b.op === 'roll' && meta.mode === 'NYE' && !meta.ended && (meta.i + 1) % 10 === 0 && meta.i + 1 < limit(meta)) {
+    const list = await players(store, b.id), me = list.findIndex(p => p.pid === b.pid), round = (meta.i + 1) / 10
+    const res = meta.i >= 0 ? await result(store, b.id, meta, list) : null
+    if (me === round % list.length && (meta.i === -1 ? list.length > 1 : res?.answers)) {
+      const d = meta.deck, i = meta.i, top = round < 2 ? 2 : round < 5 ? 3 : 4
+      const cats = [...new Set(d.slice(i + 1).map(q => q[0]))].filter(c => c !== 'say it' && (meta.tiers?.[c] || 1) <= top)
+      const weighted = cats.flatMap(c => Array((meta.tiers?.[c] || 1) ** 2).fill(c))
+      const cat = weighted[Math.floor(Math.random() * weighted.length)]
+      if (cat) {
+        let at = i + 1
+        for (let n = 0; n < 2; n++) {
+          let j = at
+          while (j < d.length && !(d[j][0] === cat && (j === at || d[j][2] !== d[j - 1][2]))) j++
+          if (j >= d.length) break
+          let e = j + 1; while (e < d.length && d[e][2] === d[j][2]) e++
+          const group = d.splice(j, e - j); d.splice(at, 0, ...group); at += group.length
+        }
+      }
+      meta.roll = { who: me + 1, cat: cat || d[i + 1][0], n: (meta.roll?.n || 0) + 1 }
+      deal(meta, res); meta.since = 1
+      await store.setJSON(`${b.id}/meta`, meta)
+    }
+  }
   if (b.op === 'vote' && meta.i === b.i && (b.k ?? 0) === (meta.k || 0) && Number.isInteger(b.v) && b.v >= 0 && b.v < 6) {
     await store.setJSON(`${b.id}/v/${meta.i}/${b.pid}`, { v: b.v, g: Number.isInteger(b.g) && b.g >= 0 && b.g < 6 ? b.g : null, t: String(b.t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) })
   }
@@ -182,7 +220,7 @@ export default async req => {
   // every op answers with the room as it now stands
   const list = await players(store, b.id)
   const number = list.findIndex(p => p.pid === b.pid) + 1
-  const out = { mode: meta.mode, ended: meta.ended, broken: meta.broken, host: isHost, number, names: list.map(p => p.name || ''), i: meta.i, k: meta.k || 0, total: meta.deck.length }
+  const out = { mode: meta.mode, ended: meta.ended, broken: meta.broken, host: isHost, number, names: list.map(p => p.name || ''), i: meta.i, k: meta.k || 0, total: limit(meta) }
   if (meta.i >= 0) {
     const [label, text] = meta.deck[meta.i]
     out.q = { label, text }
@@ -203,6 +241,10 @@ export default async req => {
   if (meta.mode === 'with someone' && !meta.ended && d[i + 1] && (i === -1 ? meta.started : out.result?.answers && pickDue(meta)))
     out.pick = { who: (meta.turn || 0) % list.length + 1, cats: [...new Set(d.slice(i + 1).map(q => q[0]))].slice(0, 30) }
   if (meta.mode === 'with someone') out.chat = (await store.get(`${b.id}/chat`, { type: 'json' }) || []).slice(-20)
+  if (meta.mode === 'NYE') {
+    out.chat = (await store.get(`${b.id}/chat`, { type: 'json' }) || []).filter(m => !m[3] || m[3] === number || m[0] === number).slice(-20)
+    if (meta.roll) out.roll = meta.roll
+  }
   return ok(out)
 }
 
